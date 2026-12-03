@@ -6,4 +6,16 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Dapper" Version="2.1.100" />
+    <PackageReference Include="JWT" Version="11.2.0" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TatumBank.BLL\TatumBank.BLL.csproj" />
+    <ProjectReference Include="..\TatumBank.Domain\TatumBank.Domain.csproj" />
+  </ItemGroup>
+
 </Project>
