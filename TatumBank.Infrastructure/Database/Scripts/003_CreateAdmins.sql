@@ -1,0 +1,8 @@
+CREATE TABLE Admins
+(
+    Id           UNIQUEIDENTIFIER PRIMARY KEY,
+    Email        NVARCHAR(255) NOT NULL UNIQUE,
+    PasswordHash NVARCHAR(200) NOT NULL,
+    CreatedAt    DATETIME2     NOT NULL DEFAULT SYSUTCDATETIME(),
+    DisabledAt   DATETIME2     NULL
+);
