@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="README.md" />
+  </Folder>
   <Project Path="TatumBank.BLL/TatumBank.BLL.csproj" />
   <Project Path="TatumBank.Domain/TatumBank.Domain.csproj" />
   <Project Path="TatumBank.Infrastructure/TatumBank.Infrastructure.csproj" />
