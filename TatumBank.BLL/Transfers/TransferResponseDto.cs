@@ -7,7 +7,7 @@ namespace TatumBank.BLL.Transfers
 {
     public class TransferResponseDto
     {
-        public string refrence { get; set; } = string.Empty;
+        public string reference { get; set; } = string.Empty;
         public string SenderAccountNumber { get; set; } = string.Empty;
         public string RecipientAccountNumber { get; set; } = string.Empty;
         public decimal Amount { get; set; }
