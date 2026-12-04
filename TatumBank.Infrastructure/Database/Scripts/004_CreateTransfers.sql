@@ -1,3 +1,5 @@
+Use TatumBank;
+
 CREATE TABLE Transfers
 (
     Id                    UNIQUEIDENTIFIER PRIMARY KEY,

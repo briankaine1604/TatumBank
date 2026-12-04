@@ -1,4 +1,6 @@
-﻿CREATE TABLE ProviderSwitchLog
+﻿Use TatumBank;
+
+CREATE TABLE ProviderSwitchLog
 (
     Id           UNIQUEIDENTIFIER PRIMARY KEY,
     AdminId      UNIQUEIDENTIFIER NOT NULL,

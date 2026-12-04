@@ -1,3 +1,5 @@
+Use TatumBank;
+
 CREATE TABLE Admins
 (
     Id           UNIQUEIDENTIFIER PRIMARY KEY,

@@ -1,3 +1,5 @@
+Use TatumBank;
+
 CREATE TABLE Accounts
 (
     Id            UNIQUEIDENTIFIER PRIMARY KEY,

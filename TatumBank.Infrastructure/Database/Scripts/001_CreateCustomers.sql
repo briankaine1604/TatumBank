@@ -1,3 +1,5 @@
+
+Use TatumBank;
 CREATE TABLE Customers
 (
     Id                  UNIQUEIDENTIFIER PRIMARY KEY,
