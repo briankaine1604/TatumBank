@@ -10,8 +10,4 @@
     <ProjectReference Include="..\TatumBank.Domain\TatumBank.Domain.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Customers\Interface\" />
-  </ItemGroup>
-
 </Project>
