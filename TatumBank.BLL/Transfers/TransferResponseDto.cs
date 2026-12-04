@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using TatumBank.Domain.Enums;
+﻿using TatumBank.Domain.Enums;
 
 namespace TatumBank.BLL.Transfers
 {

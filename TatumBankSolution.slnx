@@ -1,10 +1,14 @@
 <Solution>
+  <Folder Name="/docs/" />
+  <Folder Name="/docs/adr/">
+    <File Path="0001-layered-architecture.md" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".gitignore" />
     <File Path="README.md" />
   </Folder>
+  <Project Path="TatumBank.Api/TatumBank.Api.csproj" />
   <Project Path="TatumBank.BLL/TatumBank.BLL.csproj" />
   <Project Path="TatumBank.Domain/TatumBank.Domain.csproj" />
   <Project Path="TatumBank.Infrastructure/TatumBank.Infrastructure.csproj" />
-  <Project Path="TatumBank.Api/TatumBank.Api.csproj" />
 </Solution>
