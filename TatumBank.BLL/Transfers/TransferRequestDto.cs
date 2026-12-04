@@ -1,12 +1,18 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using System.ComponentModel.DataAnnotations;
 
-namespace TatumBank.BLL.Transfers
+namespace TatumBank.BLL.Transfers;
+
+public class TransferRequestDto
 {
-    public class TransferRequestDto
-    {
-        public decimal Amount { get; set; }
-        public required string receiverAccount { get; set; }
-    }
+    [Range(1, 100000000)]
+    public decimal Amount { get; set; }
+
+    [Required, MaxLength(20)]
+    public string ReceiverAccountNumber { get; set; } = string.Empty;
+
+    [Required, MaxLength(40)]
+    public string ClientReference { get; set; } = string.Empty;
+
+    [MaxLength(255)]
+    public string? Description { get; set; }
 }
