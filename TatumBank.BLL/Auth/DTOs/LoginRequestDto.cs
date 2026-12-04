@@ -1,8 +1,12 @@
-﻿namespace TatumBank.BLL.Auth.DTOs
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace TatumBank.BLL.Auth.DTOs;
+
+public class LoginRequestDto
 {
-    public class LoginRequestDto
-    {
-        public required string Email { get; set; }
-        public required string PasswordHash { get; set; }
-    }
+    [Required, EmailAddress]
+    public string Email { get; set; } = string.Empty;
+
+    [Required]
+    public string Password { get; set; } = string.Empty;
 }
