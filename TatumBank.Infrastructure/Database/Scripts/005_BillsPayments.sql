@@ -1,3 +1,5 @@
+Use TatumBank;
+
 CREATE TABLE BillPayments
 (
     Id                UNIQUEIDENTIFIER PRIMARY KEY,

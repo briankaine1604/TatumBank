@@ -1,3 +1,5 @@
+Use TatumBank;
+
 CREATE TABLE Transactions
 (
     Id            UNIQUEIDENTIFIER PRIMARY KEY,

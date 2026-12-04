@@ -1,4 +1,6 @@
-﻿CREATE TABLE ProviderSettings
+﻿Use TatumBank;
+
+CREATE TABLE ProviderSettings
 (
     Id               INT              PRIMARY KEY CHECK (Id = 1),
     ActiveProvider   INT              NOT NULL CHECK (ActiveProvider IN (1, 2)),
