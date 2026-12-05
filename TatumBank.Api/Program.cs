@@ -1,7 +1,14 @@
 var builder = WebApplication.CreateBuilder(args);
+var connectionString = builder.Configuration.GetConnectionString("Default");
+
+
+
 
 // Add services to the container.
 builder.Services.AddControllers();
+
+
+
 
 // Swagger (API documentation and testing page)
 builder.Services.AddEndpointsApiExplorer();
