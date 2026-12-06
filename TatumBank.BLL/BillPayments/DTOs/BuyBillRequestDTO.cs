@@ -1,7 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using TatumBank.Domain.Enums;
 
-namespace TatumBank.BLL.BillPayments;
+namespace TatumBank.BLL.BillPayments.DTOs;
 
 public class PurchaseBillRequestDto
 {

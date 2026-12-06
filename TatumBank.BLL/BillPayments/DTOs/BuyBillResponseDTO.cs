@@ -1,6 +1,6 @@
 ﻿using TatumBank.Domain.Enums;
 
-namespace TatumBank.BLL.BillPayments;
+namespace TatumBank.BLL.BillPayments.DTOs;
 
 public class BillPaymentResponseDto
 {
