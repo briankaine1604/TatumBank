@@ -1,18 +1,36 @@
+using TatumBank.BLL.Accounts.Interface;
+using TatumBank.BLL.Accounts.Services;
+using TatumBank.BLL.Auth.Interface;
+using TatumBank.BLL.Auth.Services;
+using TatumBank.BLL.Common.Interface;
+using TatumBank.BLL.Customers.Interface;
+using TatumBank.Infrastructure.Database;
+using TatumBank.Infrastructure.Repositories;
+using TatumBank.Infrastructure.Security;
+
 var builder = WebApplication.CreateBuilder(args);
-var connectionString = builder.Configuration.GetConnectionString("Default");
+//var connectionString = builder.Configuration.GetConnectionString("Default");
 
-
-
-
-// Add services to the container.
 builder.Services.AddControllers();
-
-
-
-
-// Swagger (API documentation and testing page)
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+// Database plumbing
+builder.Services.AddSingleton<IDbConnectionFactory, DbConnectionFactory>();
+builder.Services.AddScoped<UnitOfWork>();
+builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<UnitOfWork>());
+builder.Services.AddScoped<IDbSession>(sp => sp.GetRequiredService<UnitOfWork>());
+
+// Repositories
+builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
+builder.Services.AddScoped<IAccountRepository, AccountRepository>();
+
+// Helpers
+builder.Services.AddSingleton<IPasswordHasher, PasswordHasher>();
+builder.Services.AddSingleton<IAccountNumberGenerator, AccountNumberGenerator>();
+
+// Services
+builder.Services.AddScoped<IAuthService, AuthService>();
 
 var app = builder.Build();
 

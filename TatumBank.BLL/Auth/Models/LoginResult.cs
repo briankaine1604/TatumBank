@@ -2,7 +2,7 @@
 
 namespace TatumBank.BLL.Auth.Models
 {
-    internal class LoginResult
+    public class LoginResult
     {
         public LoginOutcome Outcome { get; set; }
         public LoginResponseDto? Response { get; set; } //only on sucessful login
