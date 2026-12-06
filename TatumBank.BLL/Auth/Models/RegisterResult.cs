@@ -5,6 +5,6 @@ namespace TatumBank.BLL.Auth.Models
     public class RegisterResult
     {
         public RegisterOutcome Outcome { get; set; }
-        public RegisterCustomerResponseDto? Customer { get; set; }  // only on Success
+        public RegisterResponseDto? Response { get; set; }  // only on Success
     }
 }

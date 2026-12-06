@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using System.Transactions;
-using TatumBank.Domain.Enums;
+﻿using TatumBank.Domain.Enums;
 
 namespace TatumBank.Domain.Entities
 {
@@ -13,7 +9,7 @@ namespace TatumBank.Domain.Entities
         public Guid CustomerId { get; set; }
         public decimal Balance { get; set; }
         public AccountStatus Status { get; set; } = AccountStatus.Active;
-        public DateTime CreatedAt { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     }
 }

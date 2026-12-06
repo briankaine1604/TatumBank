@@ -1,8 +1,8 @@
 ﻿using TatumBank.Domain.Entities;
 
-namespace TatumBank.BLL.Auth.Interface
+namespace TatumBank.BLL.Customers.Interface
 {
-    internal interface ICustomerRepository
+    public interface ICustomerRepository
     {
         Task<Customer?> GetByEmailAsync(string email);
         Task<Customer?> GetByIdAsync(Guid id);

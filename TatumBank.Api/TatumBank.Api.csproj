@@ -15,10 +15,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Controllers\" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\TatumBank.BLL\TatumBank.BLL.csproj" />
     <ProjectReference Include="..\TatumBank.Infrastructure\TatumBank.Infrastructure.csproj" />
   </ItemGroup>
