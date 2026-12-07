@@ -7,6 +7,9 @@ using TatumBank.BLL.Accounts.Interface;
 using TatumBank.BLL.Accounts.Services;
 using TatumBank.BLL.Auth.Interface;
 using TatumBank.BLL.Auth.Services;
+using TatumBank.BLL.BillPayments.Providers;
+using TatumBank.BLL.BillPayments.ProviderSelection.Interface;
+using TatumBank.BLL.BillPayments.ProviderSelection.Services;
 using TatumBank.BLL.Common.Interface;
 using TatumBank.BLL.Customers.Interface;
 using TatumBank.BLL.Transfers.Interface;
@@ -22,6 +25,7 @@ SqlMapper.AddTypeHandler(new UtcDateTimeHandler());
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddHybridCache();
 
 // Database plumbing
 builder.Services.AddSingleton<IDbConnectionFactory, DbConnectionFactory>();
@@ -32,6 +36,8 @@ builder.Services.AddScoped<IDbSession>(sp => sp.GetRequiredService<UnitOfWork>()
 // Repositories
 builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
 builder.Services.AddScoped<IAccountRepository, AccountRepository>();
+builder.Services.AddScoped<IProviderSettingsRepository, ProviderSettingsRepository>();
+builder.Services.AddScoped<IProviderSwitchLogRepository, ProviderSwitchLogRepository>();
 builder.Services.AddScoped<ITransferRepository, TransferRepository>();
 
 // Helpers
@@ -40,6 +46,11 @@ builder.Services.AddSingleton<IAccountNumberGenerator, AccountNumberGenerator>()
 
 // Services
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IProviderSettingsService, ProviderSettingsService>();
+
+
+//Factory
+builder.Services.AddScoped<IBillProviderFactory, BillProviderFactory>();
 builder.Services.AddScoped<ITransferService, TransferService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 

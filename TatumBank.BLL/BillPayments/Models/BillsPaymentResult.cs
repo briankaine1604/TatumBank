@@ -1,4 +1,6 @@
-﻿namespace TatumBank.BLL.BillPayments.Models;
+﻿using TatumBank.BLL.BillPayments.DTOs;
+
+namespace TatumBank.BLL.BillPayments.Models;
 
 public class PurchaseBillResult
 {

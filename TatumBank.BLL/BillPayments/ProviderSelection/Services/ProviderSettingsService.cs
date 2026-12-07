@@ -1,0 +1,96 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+using TatumBank.BLL.BillPayments.ProviderSelection.DTOs;
+using TatumBank.BLL.BillPayments.ProviderSelection.Interface;
+using TatumBank.BLL.BillPayments.ProviderSelection.Models;
+using TatumBank.BLL.Common.Interface;
+using TatumBank.Domain.Entities;
+
+namespace TatumBank.BLL.BillPayments.ProviderSelection.Services
+{
+    public class ProviderSettingsService : IProviderSettingsService
+    {
+        private readonly IProviderSettingsRepository _settingsRepository;
+        private readonly IProviderSwitchLogRepository _switchLogRepository;
+        private readonly IUnitOfWork _unitOfWork;
+
+        public ProviderSettingsService(IProviderSettingsRepository settingsRepository, IProviderSwitchLogRepository switchLogRepository, IUnitOfWork unitOfWork)
+        {
+            _settingsRepository = settingsRepository;
+            _switchLogRepository = switchLogRepository;
+            _unitOfWork = unitOfWork;
+        }
+        private ProviderSettingResponseDto ToResponseDto(ProviderSettings settings)
+        {
+            return new ProviderSettingResponseDto
+            {
+                ActiveProvider = settings.ActiveProvider,
+                UpdatedAt = settings.UpdatedAt,
+                UpdatedByAdminId = settings.UpdatedByAdminId
+            };
+        }
+        public async Task<ProviderSettingResponseDto?> GetCurrentProviderAsync()
+        {
+            var settings = await _settingsRepository.GetAsync();
+            if (settings == null) return null;
+            return ToResponseDto(settings);
+        }
+        public async Task<SwitchProviderResult> SwitchAsync(SwitchProviderRequestDto request, Guid adminId)
+        {
+            if (!Enum.IsDefined(request.Provider))
+                return new SwitchProviderResult { Outcome = SwitchProviderOutcome.InvalidProvider };
+
+            var current = await _settingsRepository.GetAsync();
+            if (current == null)
+                return new SwitchProviderResult { Outcome = SwitchProviderOutcome.SettingsMissing };
+
+            if (current.ActiveProvider == request.Provider)
+            {
+                return new SwitchProviderResult
+                {
+                    Outcome = SwitchProviderOutcome.AlreadyActive,
+                    Response = ToResponseDto(current)
+                };
+            }
+            _unitOfWork.Begin();
+            try
+            {
+                var updated = await _settingsRepository.UpdateActiveProviderAsync(request.Provider, current.ActiveProvider, adminId);
+                if (!updated)
+                {
+                    _unitOfWork.Rollback();
+                    var latest = await _settingsRepository.GetAsync();
+                    if (latest == null)
+                        return new SwitchProviderResult { Outcome = SwitchProviderOutcome.SettingsMissing };
+                    return new SwitchProviderResult
+                    {
+                        Outcome = SwitchProviderOutcome.AlreadyActive,
+                        Response = ToResponseDto(latest)
+                    };
+                };
+                var log = new ProviderSwitchLog
+                {
+                    AdminId = adminId,
+                    FromProvider = current.ActiveProvider,
+                    ToProvider = request.Provider,
+                };
+                await _switchLogRepository.AddAsync(log);
+                _unitOfWork.Commit();
+            }
+            catch{
+                _unitOfWork.Rollback();
+                throw;
+            }
+
+            // clear the cached provider here once the factory and HybridCache are added.
+
+            var saved = await _settingsRepository.GetAsync();
+            return new SwitchProviderResult
+            {
+                Outcome = SwitchProviderOutcome.Success,
+                Response = ToResponseDto(saved!)
+            };
+        }
+    }
+}

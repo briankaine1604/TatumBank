@@ -1,57 +1,57 @@
-# TatumBankSolution
+# Tatum Bank API
 
+A banking Web API that onboards new customers and lets them transact:
+intrabank transfers and bill payments (airtime and data). Bill payments
+go through two providers, VTpass and Baxi, and an admin can switch
+between them while the app is running.
 
-## Database Setup
+Interbank transfers are out of scope for now.
 
-### 1. Start SQL Server
+## Contents
 
-- **Docker users:** From the project root inside visual studio (where `docker-compose.yml` is located), run `docker compose up -d`.
-- **Non-Docker user:** Start your local SQL Server instance use the same username and password to avoid connection issues.
+- [Tech stack](#tech-stack)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Solution structure](#solution-structure)
+- [Getting started](#getting-started)
+- [Database](#database)
+- [Adding a new endpoint](#adding-a-new-endpoint)
+- [Rules](#rules)
+- [Git workflow](#git-workflow)
+- [Architecture decision records](#architecture-decision-records)
 
-### 2. Connect to the database
+## Tech stack
 
-Connect to `localhost,1433` using:
+| Area | Choice |
+|---|---|
+| Framework | .NET 10, ASP.NET Core Web API |
+| Database | SQL Server 2022 (Docker) |
+| Data access | Dapper |
+| Password hashing | BCrypt |
+| Caching | HybridCache |
+| API docs and testing | Swagger (Swashbuckle) |
 
-- **Username:** `sa`
-- **Password:** `TatumDev!2026`
+## Features
 
-### 3. Create the database
+- [x] Customer registration
+- [ ] Customer and admin login (JWT)
+- [ ] Accounts: create, view, deposit, withdraw, transaction history
+- [ ] Intrabank transfers
+- [ ] Bill payments: airtime and data through VTpass or Baxi
+- [ ] Admin: switch the active bill provider
+- [ ] Re-check of pending bill payments every 5 minutes
 
-1. Open `TatumBank.Infrastructure/Database/Scripts/000_CreateSchema.sql` in Visual Studio.
-2. Connect to your SQL Server instance.
-3. Execute the script.
-4. Refresh your databases. You should see `TatumBank`.
+## Architecture
 
-### 4. Configure the API
+### How the four projects talk
 
-Add the connection string to `appsettings.json`:
+![Project architecture](docs/architectural-diagrams/project-architecture.png)
 
-```json
-{
-  "ConnectionStrings": {
-    "Default": "Server=localhost,1433;Database=TatumBank;User Id=sa;Password=TatumDev!2026;TrustServerCertificate=True"
-  }
-}
-```
+### Database tables
 
-### 5. Run the API
+![Database tables](docs/architectural-diagrams/database-tables.png)
 
-You should now be able to run the API from Visual Studio.
-
-### Database Changes
-
-Whenever we make database changes:
-
-1. Create a new numbered SQL script for the change.
-2. Keep the individual scripts in the `Scripts` folder.
-3. Update `000_CreateSchema.sql` to include the change for fresh database setups.
-4. Commit and push the scripts so everyone can pull the changes.
-
-**Important:** Run `000_CreateSchema.sql` only when setting up a fresh database. If your database already exists, run only the new SQL scripts you haven't applied yet.
-
-
-
-## How a request flows (reference: Register)
+### How a request flows (example: Register)
 
 ```mermaid
 flowchart TD
@@ -65,34 +65,158 @@ flowchart TD
     CT -->|"switch on Outcome -> HTTP status"| C
 ```
 
-## What lives where
+### Bill provider integration
 
-| Layer | Project / folder | Job |
+Bill payments use three design patterns:
+
+- **Strategy:** `IBillProvider` is the one shape every provider follows.
+  The payment service only talks to this interface.
+- **Adapter:** VTpass and Baxi each have a class that translates our
+  request into their API format, and their reply back into our result.
+- **Factory:** `BillProviderFactory` returns the provider the admin
+  selected. The choice is stored in the `ProviderSettings` table and
+  read through HybridCache.
+
+## Solution structure
+
+| Project | Holds | References |
 |---|---|---|
-| Controller | `API/Controllers` | Takes a RequestDto, calls the service, maps Outcome to HTTP status |
-| Service | `BLL/<Feature>/Services` | Business rules, hashing, decides the Outcome |
-| Interfaces | `BLL/<Feature>/Interface` | Service and repository contracts (public) |
-| DTOs / Outcomes / Results | `BLL/<Feature>/DTOs`, `Models` | Safe shapes in and out, plus what happened |
-| Repository | `Infrastructure/Repositories` | SQL only, no decisions |
-| Unit of Work | `Infrastructure/Database` | One connection + transaction per request |
-| Entities / Enums | `Domain` | Mirror the DB tables |
+| `TatumBank.Domain` | Entities (one per table) and enums | nothing |
+| `TatumBank.BLL` | Services, DTOs, Outcomes, Results and all interfaces | Domain |
+| `TatumBank.Infrastructure` | Repositories (Dapper), database plumbing, security, SQL scripts | BLL, Domain |
+| `TatumBank.Api` | Controllers, `Program.cs`, configuration | BLL, Infrastructure |
 
-## Adding your own endpoint (follow the Register slice)
+BLL never references Infrastructure. It defines interfaces, Infrastructure
+implements them, and `Program.cs` connects the two.
 
-1. **Request and Response DTOs** in `BLL/<Feature>/DTOs` (validation attributes on the request).
-2. **Outcome enum + Result class** in `BLL/<Feature>/Models`. Add an outcome only for expected failures the controller must handle differently.
-3. **Repository interface** in BLL, implementation in Infrastructure. Use `IDbSession` and pass `_session.Transaction` to every Dapper call.
-4. **Service interface + implementation** in BLL. If several writes must succeed together: `Begin()`, writes, `Commit()`, and `Rollback()` + `throw;` in a `catch`.
-5. **Controller action** that calls the service and `switch`es on the Outcome.
-6. **Register in `Program.cs`**: services and repositories scoped.
+### What lives where
+
+| Layer | Folder | Job |
+|---|---|---|
+| Controller | `TatumBank.Api/Controllers` | Takes a RequestDto, calls the service, maps the Outcome to an HTTP status |
+| Service | `TatumBank.BLL/<Feature>/Services` | Business rules; decides the Outcome |
+| Interfaces | `TatumBank.BLL/<Feature>/Interface` | Service and repository contracts |
+| DTOs | `TatumBank.BLL/<Feature>/DTOs` | Shapes coming in and going out |
+| Outcomes and Results | `TatumBank.BLL/<Feature>/Models` | What happened, plus the response |
+| Repository | `TatumBank.Infrastructure/Repositories` | SQL only, no decisions |
+| Unit of Work | `TatumBank.Infrastructure/Database` | One connection and transaction per request |
+| Entities and enums | `TatumBank.Domain` | Mirror the database tables |
+
+Features in BLL: `Auth`, `Accounts`, `Customers`, `Transfers`,
+`BillPayments` (with `BillPayments/ProviderSelection` for the admin
+provider switch), and `Common` for shared pieces.
+
+## Getting started
+
+### 1. Start SQL Server
+
+- **With Docker:** from the solution folder (where `docker-compose.yml`
+  is), run `docker compose up -d`.
+- **Without Docker:** start your local SQL Server and use the same
+  username and password as the team, so the connection string works
+  unchanged.
+
+### 2. Connect
+
+Connect to `localhost,1433` with the `sa` login. Get the password
+from the team.
+
+### 3. Create the database
+
+1. Open `TatumBank.Infrastructure/Database/Scripts/000_CreateSchema.sql`.
+2. Connect to your SQL Server instance.
+3. Run the script.
+4. Refresh your databases. You should see `TatumBank`.
+
+### 4. Check the connection string
+
+`TatumBank.Api/appsettings.json` should contain:
+
+```json
+"ConnectionStrings": {
+  "Default": "Server=localhost,1433;Database=TatumBank;User Id=sa;Password=<your-password>;TrustServerCertificate=True"
+}
+```
+
+### 5. Run the API
+
+Run `TatumBank.Api` from Visual Studio. Swagger opens at `/swagger`.
+Try `POST /api/auth/register`.
+
+## Database
+
+| Script | Creates |
+|---|---|
+| `000_CreateSchema.sql` | The whole database in one go (fresh setups only) |
+| `001_CreateCustomers.sql` | Customers |
+| `002_CreateAccounts.sql` | Accounts |
+| `003_CreateAdmins.sql` | Admins |
+| `004_CreateTransfers.sql` | Transfers |
+| `005_BillsPayments.sql` | BillPayments |
+| `006_CreateTransactions.sql` | Transactions (the ledger) |
+| `007_CreateProviderSwitchLog.sql` | ProviderSwitchLog (history of provider switches) |
+| `008_CreateProviderSetting.sql` | ProviderSettings, with VTpass as the starting provider |
+
+Scripts are in `TatumBank.Infrastructure/Database/Scripts`.
+
+### Making a database change
+
+1. Add a new numbered script for the change. Never edit a script that is
+   already merged.
+2. Add the same change to `000_CreateSchema.sql`, so fresh setups get it.
+3. Commit and push both.
+
+Run `000_CreateSchema.sql` only on a fresh database. On an existing
+database, run only the new scripts you haven't applied yet.
+
+## Adding a new endpoint
+
+Follow the Register example:
+
+1. **Request and Response DTOs** in `BLL/<Feature>/DTOs`, with validation
+   attributes on the request.
+2. **Outcome enum and Result class** in `BLL/<Feature>/Models`. Add an
+   outcome only for an expected failure the controller must handle
+   differently.
+3. **Repository interface** in BLL, implementation in Infrastructure.
+   Use `IDbSession` and pass `_session.Transaction` to every Dapper call.
+4. **Service interface and implementation** in BLL. When several writes
+   must succeed together: `Begin()`, the writes, `Commit()`, and
+   `Rollback()` plus `throw;` in a `catch`.
+5. **Controller action** that calls the service and switches on the
+   Outcome.
+6. **Register** the service and repository in `Program.cs` as scoped.
 
 ## Rules
 
 - Entities never leave the service layer. Controllers only see DTOs.
-- Repositories use database verbs (get, add, update, exists) and contain no logic.
+- Repositories use database verbs (get, add, update, exists) and contain
+  no logic.
 - Expected failures are Outcomes. Unexpected failures throw and become a 500.
-- Never take `AccountId` or `CustomerId` from the client. Read it from the JWT.
-- Money-moving requests carry a client-generated `ClientReference` for idempotency.
+- Never take `AccountId`, `CustomerId` or `AdminId` from the client. Read it
+  from the login token.
+- Every money-moving request carries a client-generated `ClientReference`,
+  so a retried request is never processed twice.
+- Money is always `decimal`; times are stored in UTC.
+- Enum numbers are fixed. New values go at the end with the next number.
+- Shared files (entities, enums, merged SQL scripts, shared interfaces)
+  change only after the team agrees.
 
+## Git workflow
 
-Then open `/swagger` and try `POST /api/auth/register`.
+1. Pull the latest `master`.
+2. Create a branch: `feature/<name>` or `fix/<name>`.
+3. Commit small and often.
+4. Push and open a pull request into `master`.
+5. Merge after review and a passing build. Never push directly to `master`.
+
+## Architecture decision records
+
+| File | What it records |
+|---|---|
+| [0001-layered-architecture.md](docs/adr/0001-layered-architecture.md) | The layers, DTOs vs entities, and using Outcomes and Results instead of exceptions for expected failures |
+| [0002-bill-provider-switching.md](docs/adr/0002-bill-provider-switching.md) | Where the active provider is stored and cached, how a switch is saved safely, and the switch history |
+| [0003-provider-integration-patterns.md](docs/adr/0003-provider-integration-patterns.md) | Factory, Strategy and Adapter for VTpass and Baxi |
+| [0004-money-safety-and-duplicates.md](docs/adr/0004-money-safety-and-duplicates.md) | One database transaction per money movement, the ledger, and duplicate prevention |
+| [0005-bill-payment-failures-and-refunds.md](docs/adr/0005-bill-payment-failures-and-refunds.md) | Bill payment statuses, timeouts, refunds and the re-check worker |
+| [0006-login-and-admin-accounts.md](docs/adr/0006-login-and-admin-accounts.md) | Login tokens, password hashing and how admin accounts are created |
