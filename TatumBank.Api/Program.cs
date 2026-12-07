@@ -10,6 +10,7 @@ using TatumBank.BLL.Customers.Interface;
 using TatumBank.Infrastructure.Database;
 using TatumBank.Infrastructure.Repositories;
 using TatumBank.Infrastructure.Security;
+//using TatumBank.Infrastructure.Providers.VTpass;
 
 var builder = WebApplication.CreateBuilder(args);
 //var connectionString = builder.Configuration.GetConnectionString("Default");
@@ -42,6 +43,9 @@ builder.Services.AddScoped<IProviderSettingsService, ProviderSettingsService>();
 
 //Factory
 builder.Services.AddScoped<IBillProviderFactory, BillProviderFactory>();
+
+// Biller
+//builder.Services.AddScoped<IBillProvider, VTpassBillProvider>();
 
 var app = builder.Build();
 

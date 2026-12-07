@@ -38,14 +38,13 @@ namespace TatumBank.Infrastructure.Database
                     "The ledger must run inside a database transaction. Begin one first.");
             var conn = _session.Connection;
 
-            // 1. Was this ticket number already used? (stops double-charging on retries)
+            // Stop charging multiple times on retries
             var alreadyUsed = await conn.ExecuteScalarAsync<int?>(
                 "SELECT 1 FROM Transactions WHERE Reference = @Reference",
                 new { Reference = reference }, tx);
             if (alreadyUsed.HasValue)
                 return AccountMovementOutcome.Fail(AccountMovementStatus.DuplicateReference);
 
-            // 2. Change the balance in ONE statement and get the new balance back.
             var balanceAfter = await conn.QuerySingleOrDefaultAsync<decimal?>(
                 type == TransactionType.Debit ? DebitSql : CreditSql,
                 new
@@ -59,10 +58,19 @@ namespace TatumBank.Infrastructure.Database
             if (balanceAfter is null)
                 return AccountMovementOutcome.Fail(await DiagnoseAsync(type, accountId));
 
-            // 3. Write the statement line.
-            var transaction = Transaction.Create(
-                accountId, type, category, amount, balanceAfter.Value,
-                reference, description, transferId, billPaymentId);
+            // Write the statement line.
+            var transaction = new Transaction
+            {
+                AccountId = accountId,
+                Type = type,
+                Category = category,
+                Amount = amount,
+                BalanceAfter = balanceAfter.Value,
+                Reference = reference,
+                Description = description,
+                TransferId = transferId,
+                BillPaymentId = billPaymentId
+            };
 
             await conn.ExecuteAsync(InsertSql, new
             {
@@ -82,7 +90,7 @@ namespace TatumBank.Infrastructure.Database
             return AccountMovementOutcome.Success(transaction);
         }
 
-        // Only works if the account is Active AND has enough money.
+        // Only work if the account is Active and has enough money.
         private const string DebitSql = @"
         UPDATE Accounts
         SET Balance = Balance - @Amount

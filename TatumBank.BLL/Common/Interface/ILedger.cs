@@ -2,13 +2,14 @@
 using System.Collections.Generic;
 using System.Text;
 using TatumBank.BLL.Accounts.DTOs;
+using TatumBank.BLL.Accounts.Models;
 using TatumBank.Domain.Enums;
 
 namespace TatumBank.BLL.Common.Interface
 {
     public interface ILedger
     {
-       Task<AccountResponseDto> DebitAsync(
+       Task<AccountMovementOutcome> DebitAsync(
            Guid accountId,
            decimal amount,
            TransactionCategory category,
@@ -18,7 +19,7 @@ namespace TatumBank.BLL.Common.Interface
            Guid? billPaymentId = null
         );
 
-        Task<AccountResponseDto> CreditAsync(
+        Task<AccountMovementOutcome> CreditAsync(
             Guid accountId,
             decimal amount,
             TransactionCategory category,
