@@ -2,6 +2,7 @@ using TatumBank.BLL.Accounts.Interface;
 using TatumBank.BLL.Accounts.Services;
 using TatumBank.BLL.Auth.Interface;
 using TatumBank.BLL.Auth.Services;
+using TatumBank.BLL.BillPayments.Providers;
 using TatumBank.BLL.BillPayments.ProviderSelection.Interface;
 using TatumBank.BLL.BillPayments.ProviderSelection.Services;
 using TatumBank.BLL.Common.Interface;
