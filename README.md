@@ -45,11 +45,11 @@ Interbank transfers are out of scope for now.
 
 ### How the four projects talk
 
-![Project architecture](architectural-diagrams/project-architecture.png)
+![Project architecture](docs/architectural-diagrams/project-architecture.png)
 
 ### Database tables
 
-![Database tables](architectural-diagrams/database-tables.png)
+![Database tables](docs/architectural-diagrams/database-tables.png)
 
 ### How a request flows (example: Register)
 
@@ -214,9 +214,9 @@ Follow the Register example:
 
 | File | What it records |
 |---|---|
-| [0001-layered-architecture.md](0001-layered-architecture.md) | The layers, DTOs vs entities, and using Outcomes and Results instead of exceptions for expected failures |
-| [0002-bill-provider-switching.md](0002-bill-provider-switching.md) | Where the active provider is stored and cached, how a switch is saved safely, and the switch history |
-| [0003-provider-integration-patterns.md](0003-provider-integration-patterns.md) | Factory, Strategy and Adapter for VTpass and Baxi |
-| [0004-money-safety-and-duplicates.md](0004-money-safety-and-duplicates.md) | One database transaction per money movement, the ledger, and duplicate prevention |
-| [0005-bill-payment-failures-and-refunds.md](0005-bill-payment-failures-and-refunds.md) | Bill payment statuses, timeouts, refunds and the re-check worker |
-| [0006-login-and-admin-accounts.md](0006-login-and-admin-accounts.md) | Login tokens, password hashing and how admin accounts are created |
+| [0001-layered-architecture.md](docs/adr/0001-layered-architecture.md) | The layers, DTOs vs entities, and using Outcomes and Results instead of exceptions for expected failures |
+| [0002-bill-provider-switching.md](docs/adr/0002-bill-provider-switching.md) | Where the active provider is stored and cached, how a switch is saved safely, and the switch history |
+| [0003-provider-integration-patterns.md](docs/adr/0003-provider-integration-patterns.md) | Factory, Strategy and Adapter for VTpass and Baxi |
+| [0004-money-safety-and-duplicates.md](docs/adr/0004-money-safety-and-duplicates.md) | One database transaction per money movement, the ledger, and duplicate prevention |
+| [0005-bill-payment-failures-and-refunds.md](docs/adr/0005-bill-payment-failures-and-refunds.md) | Bill payment statuses, timeouts, refunds and the re-check worker |
+| [0006-login-and-admin-accounts.md](docs/adr/0006-login-and-admin-accounts.md) | Login tokens, password hashing and how admin accounts are created |
