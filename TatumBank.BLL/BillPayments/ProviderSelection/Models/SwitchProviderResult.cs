@@ -7,5 +7,5 @@ namespace TatumBank.BLL.BillPayments.ProviderSelection.Models;
 public class SwitchProviderResult
 {
     public SwitchProviderOutcome Outcome { get; set; }
-    public ProviderSettingResponseDto? MyProperty { get; set; }
+    public ProviderSettingResponseDto? Response { get; set; }
 }

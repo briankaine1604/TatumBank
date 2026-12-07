@@ -2,6 +2,8 @@ using TatumBank.BLL.Accounts.Interface;
 using TatumBank.BLL.Accounts.Services;
 using TatumBank.BLL.Auth.Interface;
 using TatumBank.BLL.Auth.Services;
+using TatumBank.BLL.BillPayments.ProviderSelection.Interface;
+using TatumBank.BLL.BillPayments.ProviderSelection.Services;
 using TatumBank.BLL.Common.Interface;
 using TatumBank.BLL.Customers.Interface;
 using TatumBank.Infrastructure.Database;
@@ -24,6 +26,8 @@ builder.Services.AddScoped<IDbSession>(sp => sp.GetRequiredService<UnitOfWork>()
 // Repositories
 builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
 builder.Services.AddScoped<IAccountRepository, AccountRepository>();
+builder.Services.AddScoped<IProviderSettingsRepository, ProviderSettingsRepository>();
+builder.Services.AddScoped<IProviderSwitchLogRepository, ProviderSwitchLogRepository>();
 
 // Helpers
 builder.Services.AddSingleton<IPasswordHasher, PasswordHasher>();
@@ -31,7 +35,7 @@ builder.Services.AddSingleton<IAccountNumberGenerator, AccountNumberGenerator>()
 
 // Services
 builder.Services.AddScoped<IAuthService, AuthService>();
-
+builder.Services.AddScoped<IProviderSettingsService, ProviderSettingsService>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
