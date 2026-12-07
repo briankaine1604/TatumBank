@@ -19,6 +19,7 @@ using TatumBank.BLL.Transfers.Service;
 using TatumBank.Infrastructure.Database;
 using TatumBank.Infrastructure.Repositories;
 using TatumBank.Infrastructure.Security;
+//using TatumBank.Infrastructure.Providers.VTpass;
 
 var builder = WebApplication.CreateBuilder(args);
 SqlMapper.AddTypeHandler(new UtcDateTimeHandler());
@@ -90,6 +91,9 @@ builder.Services.AddSwaggerGen(options =>
         [new OpenApiSecuritySchemeReference("Bearer", document)] = []
     });
 });
+
+// Biller
+//builder.Services.AddScoped<IBillProvider, VTpassBillProvider>();
 
 var app = builder.Build();
 
