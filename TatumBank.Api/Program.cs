@@ -2,6 +2,7 @@ using TatumBank.BLL.Accounts.Interface;
 using TatumBank.BLL.Accounts.Services;
 using TatumBank.BLL.Auth.Interface;
 using TatumBank.BLL.Auth.Services;
+using TatumBank.BLL.BillPayments.Providers;
 using TatumBank.BLL.Common.Interface;
 using TatumBank.BLL.Customers.Interface;
 using TatumBank.Infrastructure.Database;
@@ -14,6 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddHybridCache();
 
 // Database plumbing
 builder.Services.AddSingleton<IDbConnectionFactory, DbConnectionFactory>();
@@ -31,6 +33,10 @@ builder.Services.AddSingleton<IAccountNumberGenerator, AccountNumberGenerator>()
 
 // Services
 builder.Services.AddScoped<IAuthService, AuthService>();
+
+
+//Factory
+builder.Services.AddScoped<IBillProviderFactory, BillProviderFactory>();
 
 var app = builder.Build();
 
