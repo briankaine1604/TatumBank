@@ -5,6 +5,8 @@ using Microsoft.OpenApi;
 using System.Text;
 using TatumBank.BLL.Accounts.Interface;
 using TatumBank.BLL.Accounts.Services;
+using TatumBank.BLL.Admins.Interface;
+using TatumBank.BLL.Admins.Services;
 using TatumBank.BLL.Auth.Interface;
 using TatumBank.BLL.Auth.Services;
 using TatumBank.BLL.BillPayments.Providers;
@@ -24,7 +26,6 @@ SqlMapper.AddTypeHandler(new UtcDateTimeHandler());
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
 builder.Services.AddHybridCache();
 
 // Database plumbing
@@ -39,6 +40,8 @@ builder.Services.AddScoped<IAccountRepository, AccountRepository>();
 builder.Services.AddScoped<IProviderSettingsRepository, ProviderSettingsRepository>();
 builder.Services.AddScoped<IProviderSwitchLogRepository, ProviderSwitchLogRepository>();
 builder.Services.AddScoped<ITransferRepository, TransferRepository>();
+builder.Services.AddScoped<IAdminRepository, AdminRepository>();
+
 
 // Helpers
 builder.Services.AddSingleton<IPasswordHasher, PasswordHasher>();
@@ -47,6 +50,7 @@ builder.Services.AddSingleton<IAccountNumberGenerator, AccountNumberGenerator>()
 // Services
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProviderSettingsService, ProviderSettingsService>();
+builder.Services.AddScoped<IAdminAuthService, AdminAuthService>();
 
 
 //Factory

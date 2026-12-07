@@ -1,8 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using Dapper;
-using TatumBank.BLL.Admins.Interface;
+﻿using Dapper;
+using TatumBank.BLL.Auth.Interface;
 using TatumBank.Domain.Entities;
 using TatumBank.Infrastructure.Database;
 
@@ -26,12 +23,13 @@ namespace TatumBank.Infrastructure.Repositories
             return _session.Connection.ExecuteAsync(sql, admin, _session.Transaction);
         }
 
-        public Task<Admin> AnyAsync()
+        public async Task<bool> AnyAsync()
         {
-            throw new NotImplementedException();
+            const string sql = "SELECT COUNT(*) FROM Admins";
+            return await _session.Connection.ExecuteScalarAsync<int>(sql, transaction: _session.Transaction) > 0;
         }
 
-        public Task<Admin> GetByEmailAsync(string email)
+        public Task<Admin?> GetByEmailAsync(string email)
         {
             const string sql = "SELECT * FROM Admins WHERE Email = @Email";
             return _session.Connection.QuerySingleOrDefaultAsync<Admin>(sql, new { Email = email }, _session.Transaction);

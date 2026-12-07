@@ -18,6 +18,28 @@ namespace TatumBank.Infrastructure.Security
         {
             _configuration = configuration;
         }
+
+        public (string token, DateTime expiresAt) CreateAdminToken(Admin admin)
+        {
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"] ?? throw new InvalidOperationException("JWT key is not configured.")));
+            var expiresAt = DateTime.UtcNow.AddMinutes(30);
+
+            var descriptor = new SecurityTokenDescriptor
+            {
+                Subject = new ClaimsIdentity(new[]
+                {
+                    new Claim("Sub", admin.Id.ToString()),
+                    new Claim("Email", admin.Email)
+                }),
+                Issuer = _configuration["Jwt:Issuer"],
+                Audience = _configuration["Jwt:Audience"],
+                Expires = expiresAt,
+                SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256)
+            };
+
+            return (new JsonWebTokenHandler().CreateToken(descriptor), expiresAt);
+        }
+
         public (string token, DateTime expiresAt) CreateToken(Customer customer)
         {
             var key = _configuration["Jwt:Key"] ?? throw new InvalidOperationException("JWT key is not configured.");
