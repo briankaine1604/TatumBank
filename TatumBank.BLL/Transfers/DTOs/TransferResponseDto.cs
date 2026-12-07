@@ -1,6 +1,6 @@
 ﻿using TatumBank.Domain.Enums;
 
-namespace TatumBank.BLL.Transfers
+namespace TatumBank.BLL.Transfers.DTOs
 {
     public class TransferResponseDto
     {

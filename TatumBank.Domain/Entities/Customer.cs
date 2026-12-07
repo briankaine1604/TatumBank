@@ -10,5 +10,6 @@ public class Customer
     public string PasswordHash { get; set; } = string.Empty;
     public int FailedLoginAttempts { get; set; }
     public DateTime? LockedUntil { get; set; }
+    public DateTime? LastFailedLoginAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
