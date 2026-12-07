@@ -1,6 +1,36 @@
-@TatumBank_HostAddress = http://localhost:5213
+@host = http://localhost:5213
 
-GET {{TatumBank_HostAddress}}/weatherforecast/
-Accept: application/json
+### 1. Register the sender
+POST {{host}}/api/auth/register
+Content-Type: application/json
 
-###
+{
+  "email": "sender@test.com",
+  "firstName": "Sender",
+  "lastName": "One",
+  "phoneNumber": "08011111111",
+  "password": "Password123"
+}
+
+### 2. Register the receiver
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "receiver@test.com",
+  "firstName": "Receiver",
+  "lastName": "Two",
+  "phoneNumber": "08022222222",
+  "password": "Password123"
+}
+
+### 3. Transfer: paste the sender's customer id and the receiver's account number
+POST {{host}}/api/transfers
+Content-Type: application/json
+X-Customer-Id: PASTE-SENDER-CUSTOMER-ID
+
+{
+  "amount": 100,
+  "receiverAccountNumber": "PASTE-RECEIVER-ACCOUNT-NUMBER",
+  "clientReference": "test-001"
+}

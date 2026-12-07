@@ -10,8 +10,7 @@ public class TransferRequestDto
     [Required, MaxLength(20)]
     public string ReceiverAccountNumber { get; set; } = string.Empty;
 
-    [Required, MaxLength(40)]
-    public string ClientReference { get; set; } = string.Empty;
+    public string? ClientReference { get; set; } 
 
     [MaxLength(255)]
     public string? Description { get; set; }

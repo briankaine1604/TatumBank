@@ -10,5 +10,6 @@ CREATE TABLE Customers
     PasswordHash        NVARCHAR(200) NOT NULL,
     FailedLoginAttempts INT           NOT NULL DEFAULT 0,
     LockedUntil         DATETIME2     NULL,
+    LastFailedAttempt   DATETIME2     NULL,
     CreatedAt           DATETIME2     NOT NULL DEFAULT SYSUTCDATETIME()
 );
