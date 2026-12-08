@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using TatumBank.Api.Extensions;
 using TatumBank.BLL.BillPayments.ProviderSelection.DTOs;
 using TatumBank.BLL.BillPayments.ProviderSelection.Interface;
 using TatumBank.BLL.BillPayments.ProviderSelection.Models;
@@ -6,6 +8,7 @@ using TatumBank.BLL.BillPayments.ProviderSelection.Models;
 namespace TatumBank.Api.Controllers
 {
     [ApiController]
+    [Authorize(Roles = "Admin")]
     [Route("api/admin/bill-provider")]
     public class AdminProvidersController : ControllerBase
     {
@@ -29,9 +32,9 @@ namespace TatumBank.Api.Controllers
         [HttpPut]
         public async Task<IActionResult> SwitchProvider(SwitchProviderRequestDto request)
         {
-            //replace with User.GetAdminId when login is ready
-            var adminId = Guid.Parse("13F1AA72-4D11-49C8-8155-EC6EC06544A2");
-            var result = await _providerSettingsService.SwitchAsync(request, adminId);
+            var adminId = User.GetAdminId();
+            if (adminId is null) return Unauthorized();
+            var result = await _providerSettingsService.SwitchAsync(request, adminId.Value);
             return result.Outcome switch
             {
                 SwitchProviderOutcome.Success => Ok(result.Response),
