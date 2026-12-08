@@ -1,7 +1,4 @@
 ﻿using Dapper;
-using System;
-using System.Collections.Generic;
-using System.Text;
 using TatumBank.BLL.Transfers.Interface;
 using TatumBank.Domain.Entities;
 using TatumBank.Domain.Enums;
@@ -47,7 +44,7 @@ namespace TatumBank.Infrastructure.Repositories
                 WHERE SenderAccountId = @SenderAccountId AND ClientReference = @ClientReference
                 """;
 
-            var count =  await _session.Connection.ExecuteScalarAsync<int>(sql, new { SenderAccountId = senderAccountId, ClientReference = clientReference });
+            var count =  await _session.Connection.ExecuteScalarAsync<int>(sql, new { SenderAccountId = senderAccountId, ClientReference = clientReference }, _session.Transaction);
 
             return count > 0;
         }
@@ -58,10 +55,10 @@ namespace TatumBank.Infrastructure.Repositories
                 UPDATE Accounts
                 SET Balance = Balance + @Amount
                 OUTPUT inserted.Balance
-                WHERE Id = @Id AND Status = @Active
+                WHERE Id = @Id AND Status <> @Closed
                 """;
 
-            return _session.Connection.ExecuteScalarAsync<decimal?>(sql, new { Id = accountId, Amount = amount, Active = (int)AccountStatus.Active }, _session.Transaction);
+            return _session.Connection.ExecuteScalarAsync<decimal?>(sql, new { Id = accountId, Amount = amount, Closed = (int)AccountStatus.Closed }, _session.Transaction);
         }
 
         public async Task<decimal?> DebitAsync(Guid accountId, decimal amount)

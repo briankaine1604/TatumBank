@@ -15,6 +15,8 @@ using TatumBank.BLL.BillPayments.ProviderSelection.Interface;
 using TatumBank.BLL.BillPayments.ProviderSelection.Services;
 using TatumBank.BLL.Common.Interface;
 using TatumBank.BLL.Customers.Interface;
+using TatumBank.BLL.Transactions.Interface;
+using TatumBank.BLL.Transactions.Service;
 using TatumBank.BLL.Transfers.Interface;
 using TatumBank.BLL.Transfers.Service;
 using TatumBank.Infrastructure.Database;
@@ -43,6 +45,7 @@ builder.Services.AddScoped<IProviderSettingsRepository, ProviderSettingsReposito
 builder.Services.AddScoped<IProviderSwitchLogRepository, ProviderSwitchLogRepository>();
 builder.Services.AddScoped<ITransferRepository, TransferRepository>();
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
+builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
 
 
 // Helpers
@@ -53,6 +56,7 @@ builder.Services.AddSingleton<IAccountNumberGenerator, AccountNumberGenerator>()
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProviderSettingsService, ProviderSettingsService>();
 builder.Services.AddScoped<IAdminAuthService, AdminAuthService>();
+builder.Services.AddScoped<ITransactionService, TransactionService>();
 
 
 //Factory
