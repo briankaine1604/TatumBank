@@ -2,7 +2,6 @@
 
 Date: 2026-12-06
 
-Status: Proposed
 
 ## Context
 Bill payments (airtime and data) go through one of two providers,

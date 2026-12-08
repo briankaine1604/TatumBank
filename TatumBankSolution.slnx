@@ -1,16 +1,16 @@
 <Solution>
   <Folder Name="/docs/" />
   <Folder Name="/docs/adr/">
-    <File Path="0001-layered-architecture.md" />
-    <File Path="0002-bill-provider-switching.md" />
-    <File Path="0003-provider-integration-patterns.md" />
-    <File Path="0004-money-safety-and-duplicates.md" />
-    <File Path="0005-bill-payment-failures-and-refunds.md" />
-    <File Path="0006-login-and-admin-accounts.md" />
+    <File Path="docs/adr/0001-layered-architecture.md" />
+    <File Path="docs/adr/0002-bill-provider-switching.md" />
+    <File Path="docs/adr/0003-provider-integration-patterns.md" />
+    <File Path="docs/adr/0004-money-safety-and-duplicates.md" />
+    <File Path="docs/adr/0005-bill-payment-failures-and-refunds.md" />
+    <File Path="docs/adr/0006-login-and-admin-accounts.md" />
   </Folder>
   <Folder Name="/docs/architectural-diagrams/">
-    <File Path="../../../Downloads/database-tables.png" />
-    <File Path="../../../Downloads/project-architecture.png" />
+    <File Path="docs/architectural-diagrams/database-tables.png" />
+    <File Path="docs/architectural-diagrams/project-architecture.png" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".gitignore" />
