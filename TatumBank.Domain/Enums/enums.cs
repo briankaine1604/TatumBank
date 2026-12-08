@@ -28,3 +28,12 @@ public enum BillPaymentStatus
     Success = 3,
     Failed = 4
 }
+
+public enum TransactionOutcome
+{
+    Success = 1,
+    InvalidAmount = 2,
+    AccountNotFound = 3,
+    AccountInactive = 4,
+    InsufficientFunds = 5
+}
