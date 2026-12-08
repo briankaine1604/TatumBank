@@ -34,11 +34,11 @@ Interbank transfers are out of scope for now.
 ## Features
 
 - [x] Customer registration
-- [ ] Customer and admin login (JWT)
+- [x] Customer and admin login (JWT)
 - [ ] Accounts: create, view, deposit, withdraw, transaction history
 - [ ] Intrabank transfers
 - [ ] Bill payments: airtime and data through VTpass or Baxi
-- [ ] Admin: switch the active bill provider
+- [x] Admin: switch the active bill provider
 - [ ] Re-check of pending bill payments every 5 minutes
 
 ## Architecture
@@ -156,6 +156,8 @@ Try `POST /api/auth/register`.
 | `006_CreateTransactions.sql` | Transactions (the ledger) |
 | `007_CreateProviderSwitchLog.sql` | ProviderSwitchLog (history of provider switches) |
 | `008_CreateProviderSetting.sql` | ProviderSettings, with VTpass as the starting provider |
+| `009_SeedDevAdmin` | Seed Admin for Development |
+
 
 Scripts are in `TatumBank.Infrastructure/Database/Scripts`.
 
