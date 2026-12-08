@@ -1,5 +1,6 @@
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Text;
@@ -17,9 +18,9 @@ using TatumBank.BLL.Customers.Interface;
 using TatumBank.BLL.Transfers.Interface;
 using TatumBank.BLL.Transfers.Service;
 using TatumBank.Infrastructure.Database;
+using TatumBank.Infrastructure.Providers.VTpass;
 using TatumBank.Infrastructure.Repositories;
 using TatumBank.Infrastructure.Security;
-//using TatumBank.Infrastructure.Providers.VTpass;
 
 var builder = WebApplication.CreateBuilder(args);
 SqlMapper.AddTypeHandler(new UtcDateTimeHandler());
@@ -59,7 +60,14 @@ builder.Services.AddScoped<IBillProviderFactory, BillProviderFactory>();
 builder.Services.AddScoped<ITransferService, TransferService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 
+//providers
+builder.Services.Configure<VTpassSettings>(builder.Configuration.GetSection("Providers:VTpass"));
+builder.Services.AddHttpClient<IBillProvider,VTpassBillProvider>((sp,client) => { 
 
+    var settings = sp.GetRequiredService<IOptions<VTpassSettings>>().Value;
+    client.BaseAddress = new Uri(settings.BaseUrl);
+    client.DefaultRequestHeaders.Add("api-key", settings.ApiKey);
+});
 
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
@@ -91,9 +99,6 @@ builder.Services.AddSwaggerGen(options =>
         [new OpenApiSecuritySchemeReference("Bearer", document)] = []
     });
 });
-
-// Biller
-//builder.Services.AddScoped<IBillProvider, VTpassBillProvider>();
 
 var app = builder.Build();
 
