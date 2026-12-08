@@ -10,6 +10,16 @@
 
         AccountFrozen = 4,
 
-        InvalidDataPlan= 5
+        InvalidDataPlan= 5,
+
+        Pending = 6,
+
+        Unknown = 7,
+
+        Failed = 8,
+
+        DuplicateReference = 9,
+
+        PaymentNotFound = 10
     }
 }
