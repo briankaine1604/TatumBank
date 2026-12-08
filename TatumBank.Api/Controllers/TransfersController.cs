@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using TatumBank.BLL.Transfers;
@@ -9,6 +9,7 @@ namespace TatumBank.Api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class TransfersController : ControllerBase
     {
         private readonly ITransferService _transferService;
@@ -34,9 +35,10 @@ namespace TatumBank.Api.Controllers
                 TransferOutcome.ReceiverAccountNotFound => NotFound(new { message = "Receiver account was not found." }),
                 TransferOutcome.SameAccount => BadRequest(new { message = "You cannot transfer to your own account." }),
                 TransferOutcome.SenderAccountInactive => StatusCode(403, new { message = "Your account is not active." }),
-                TransferOutcome.ReceiverAccountInactive => UnprocessableEntity(new { message = "Receiver account is not active." }),
+                TransferOutcome.ReceiverAccountInactive => UnprocessableEntity(new { message = "Receiver account is closed." }),
                 TransferOutcome.InsufficientFunds => UnprocessableEntity(new { message = "Insufficient funds." }),
                 TransferOutcome.DuplicateReference => Conflict(new { message = "Possible Duplicate transfer." }),
+                TransferOutcome.InvalidAmount => BadRequest(new { message = "Invalid amount." }),
                 _ => StatusCode(500)
 
             };
