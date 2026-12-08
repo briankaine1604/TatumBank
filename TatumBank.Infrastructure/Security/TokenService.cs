@@ -29,7 +29,8 @@ namespace TatumBank.Infrastructure.Security
                 Subject = new ClaimsIdentity(new[]
                 {
                     new Claim("Sub", admin.Id.ToString()),
-                    new Claim("Email", admin.Email)
+                    new Claim("Email", admin.Email),
+                    new Claim(ClaimTypes.Role, "Admin")
                 }),
                 Issuer = _configuration["Jwt:Issuer"],
                 Audience = _configuration["Jwt:Audience"],
@@ -51,7 +52,8 @@ namespace TatumBank.Infrastructure.Security
                 Subject = new ClaimsIdentity(new[]
                 {
                     new Claim("Sub", customer.Id.ToString()),
-                    new Claim("Email", customer.Email)
+                    new Claim("Email", customer.Email),
+                    new Claim(ClaimTypes.Role, "Customer")
                 }),
                 Issuer = _configuration["Jwt:Issuer"],
                 Audience = _configuration["Jwt:Audience"],
