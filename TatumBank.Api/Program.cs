@@ -10,9 +10,11 @@ using TatumBank.BLL.Admins.Interface;
 using TatumBank.BLL.Admins.Services;
 using TatumBank.BLL.Auth.Interface;
 using TatumBank.BLL.Auth.Services;
+using TatumBank.BLL.BillPayments.Interface;
 using TatumBank.BLL.BillPayments.Providers;
 using TatumBank.BLL.BillPayments.ProviderSelection.Interface;
 using TatumBank.BLL.BillPayments.ProviderSelection.Services;
+using TatumBank.BLL.BillPayments.Services;
 using TatumBank.BLL.Common.Interface;
 using TatumBank.BLL.Customers.Interface;
 using TatumBank.BLL.Transactions.Interface;
@@ -37,6 +39,7 @@ builder.Services.AddSingleton<IDbConnectionFactory, DbConnectionFactory>();
 builder.Services.AddScoped<UnitOfWork>();
 builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<UnitOfWork>());
 builder.Services.AddScoped<IDbSession>(sp => sp.GetRequiredService<UnitOfWork>());
+builder.Services.AddScoped<ILedger, Ledger>();
 
 // Repositories
 builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
@@ -46,6 +49,7 @@ builder.Services.AddScoped<IProviderSwitchLogRepository, ProviderSwitchLogReposi
 builder.Services.AddScoped<ITransferRepository, TransferRepository>();
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
 builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
+builder.Services.AddScoped<IBillPaymentRepository, BillPaymentRepository>();
 
 
 // Helpers
@@ -57,6 +61,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProviderSettingsService, ProviderSettingsService>();
 builder.Services.AddScoped<IAdminAuthService, AdminAuthService>();
 builder.Services.AddScoped<ITransactionService, TransactionService>();
+builder.Services.AddScoped<IPurchaseBillService, PurchaseBillService>();
 
 
 //Factory
@@ -71,6 +76,8 @@ builder.Services.AddHttpClient<IBillProvider,VTpassBillProvider>((sp,client) => 
     var settings = sp.GetRequiredService<IOptions<VTpassSettings>>().Value;
     client.BaseAddress = new Uri(settings.BaseUrl);
     client.DefaultRequestHeaders.Add("api-key", settings.ApiKey);
+    client.DefaultRequestHeaders.Add("secret-key", settings.SecretKey);
+    client.DefaultRequestHeaders.Add("public-key", settings.PublicKey);
 });
 
 

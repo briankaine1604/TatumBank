@@ -1,4 +1,4 @@
-﻿namespace TatumBank.BLL.Common.Interface;
+﻿namespace TatumBank.BLL.Common;
 
 public static class VtpassRequestId
 {

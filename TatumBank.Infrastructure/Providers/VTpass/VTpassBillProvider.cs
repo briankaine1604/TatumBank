@@ -1,5 +1,7 @@
-﻿using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
+﻿using Microsoft.Extensions.Options;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using TatumBank.BLL.BillPayments.Providers;
 using TatumBank.Domain.Enums;
 
@@ -9,80 +11,151 @@ namespace TatumBank.Infrastructure.Providers.VTpass
     {
 
         private readonly HttpClient _http;
-        private readonly VTpassSettings _settings;
 
-        private readonly ILogger _logger;
-
-
-        public VTpassBillProvider(HttpClient http,IOptions<VTpassSettings> settings,ILogger<VTpassBillProvider> logger)
+        public VTpassBillProvider(HttpClient http)
         {
-
             _http = http;
-            _settings = settings.Value;
-            _logger = logger;
-
         }
         public BillProvider Provider => BillProvider.VTpass;
 
-        public Task<ProviderPaymentResult> BuyAsync(ProviderPaymentRequest providerPaymentRequest)
+        public Task<ProviderPaymentResult> BuyAsync(ProviderPaymentRequest r)
         {
-            ArgumentNullException.ThrowIfNull(providerPaymentRequest);
-
-            return Task.FromResult(new ProviderPaymentResult
+            var payload = new Dictionary<string, object?>
             {
-                Outcome = ProviderOutcome.Success, // <-- must match your ProviderOutcome enum
-                ProviderReference = $"STUB-{providerPaymentRequest.RequestId}",
-                ProviderMessage = "Stub: purchase simulated successfully."
-            });
+                ["request_id"] = r.RequestId,
+                ["serviceID"] = ToService(r.BillType, r.Network),
+                ["amount"] = r.Amount,
+                ["phone"] = r.PhoneNumber
+            };
+
+            if (r.BillType == BillType.Data)
+            {
+                payload["billersCode"] = r.PhoneNumber;
+                payload["variation_code"] = r.DataPlanCode;
+            }
+
+            return SendAsync("pay", payload);
         }
 
-        public Task<ProviderPaymentResult> CheckStatusAsync(string requestId)
+        private async Task<ProviderPaymentResult> SendAsync(string path, object payload)
         {
-            return Task.FromResult(new ProviderPaymentResult
+            string body;
+            try
             {
-                Outcome = ProviderOutcome.Success,
-                ProviderReference = $"STUB-{requestId}",
-                ProviderMessage = "Stub: transaction delivered."
-            });
+                var response = await _http.PostAsJsonAsync(path, payload);
+                body = await response.Content.ReadAsStringAsync();
+            }
+            catch (HttpRequestException)
+            {
+                return new ProviderPaymentResult { Outcome = ProviderOutcome.Unknown, ProviderMessage = "Could not reach the provider." };
+            }
+            catch (TaskCanceledException)
+            {
+                return new ProviderPaymentResult { Outcome = ProviderOutcome.Unknown, ProviderMessage = "The provider did not respond in time." };
+            }
+
+            return MapResponse(body);
         }
 
-        public Task<List<DataPlanDto>> ListDataPlansAsync(Network network)
-        {
-            var plans = new List<DataPlanDto>
-        {
-            new() { Code = $"STUB-{network}-1GB",  Name = $"{network} 1GB (30 days)",  Price = 500m  },
-            new() { Code = $"STUB-{network}-2GB",  Name = $"{network} 2GB (30 days)",  Price = 1000m },
-            new() { Code = $"STUB-{network}-5GB",  Name = $"{network} 5GB (30 days)",  Price = 2000m }
-        };
+       
 
-            return Task.FromResult(plans);
+        public Task<ProviderPaymentResult> CheckStatusAsync(string requestId) 
+            => SendAsync("requery", new { request_id = requestId });
+
+        public async Task<List<DataPlanDto>> ListDataPlansAsync(Network network)
+        {
+            var body = await GetAsync($"service-variations?serviceID={ToService(BillType.Data, network)}");
+
+            var reply = JsonSerializer.Deserialize<VTpassReply>(body);
+
+            var plans = new List<DataPlanDto>();
+            foreach (var v in reply?.Content?.Variations ?? [])
+                plans.Add(new DataPlanDto { Code = v.Code, Name = v.Name, Price = decimal.Parse(v.Amount) });
+
+            return plans;
+        }
+
+        
+        private async Task<string> GetAsync(string path)
+        {
+            var response = await _http.GetAsync(path);
+            return await response.Content.ReadAsStringAsync();
+        }
+
+
+        private static string ToService(BillType type, Network network)
+        {
+            var id = network switch
+            {
+                Network.Mtn => "mtn",
+                Network.Glo => "glo",
+                Network.Airtel => "airtel",
+                Network.NineMobile => "etisalat",
+                _ => throw new ArgumentOutOfRangeException(nameof(network))
+            };
+            return type == BillType.Data ? id + "-data" : id;
+        }
+
+
+        //For normalizing the provider response into our own model, so we can handle all providers the same way
+        private static ProviderPaymentResult MapResponse(string body)
+        {
+            VTpassReply? reply;
+            try { reply = JsonSerializer.Deserialize<VTpassReply>(body); }
+            catch (JsonException) { return new ProviderPaymentResult { Outcome = ProviderOutcome.Unknown }; }
+
+            var tx = reply?.Content?.Transactions;
+
+            return new ProviderPaymentResult
+            {
+                Outcome = MapOutcome(reply?.Code, tx?.Status),
+                ProviderReference = tx?.TransactionId,
+                ProviderMessage = reply?.ResponseDescription
+            };
         }
 
         private static ProviderOutcome MapOutcome(string? code, string? status) => code switch
         {
+            // 000 means "processed" - the transaction status says what happened
             "000" => status?.ToLowerInvariant() switch
             {
                 "delivered" => ProviderOutcome.Success,
                 "pending" or "initiated" => ProviderOutcome.Pending,
-                _ => ProviderOutcome.Unknown   // 000 with a status we don't recognise
+                _ => ProviderOutcome.Unknown
             },
 
+            // provider is still working on it
             "099" or "089" => ProviderOutcome.Pending,
 
-            // Clear "no": nothing was bought, or it was reversed to wallet
+            // definite no: nothing was delivered, or it went back to the wallet
             "016" or "091" or "040" => ProviderOutcome.Failed,
-            // Request rejected before purchase
-            "010" or "011" or "012" or "013" or "017" or "018" or "019"
-                or "031" or "032" or "034" or "035" => ProviderOutcome.Failed,
 
-            // We can't be sure what happened. Requery, never auto-refund.
-            "014" or "015" or "030" or "044" or "083" => ProviderOutcome.Unknown,
+            // requery only: VTpass never saw this request id, so nothing was bought
+            "015" => ProviderOutcome.Failed,
 
-            // Our setup is wrong: throw
-            "021" or "022" or "023" or "024" or "027" or "028" or "085" or "087"
-                => throw new InvalidOperationException($"VTpass configuration problem (code {code})."),
+            // credentials or request id are wrong: every future call fails the same way
+            "085" or "087" => throw new InvalidOperationException($"VTpass rejected our request setup (code {code})."),
 
+            // anything else: we cannot tell, so requery
             _ => ProviderOutcome.Unknown
         };
+
+        private record VTpassReply(
+            [property: JsonPropertyName("code")] string? Code,
+            [property: JsonPropertyName("response_description")] string? ResponseDescription,
+            [property: JsonPropertyName("content")] VTpassContent? Content);
+
+        private record VTpassContent(
+            [property: JsonPropertyName("transactions")] VTpassTransaction? Transactions,
+            [property: JsonPropertyName("variations")] List<VTpassVariation>? Variations);
+
+        private record VTpassVariation(
+            [property: JsonPropertyName("variation_code")] string Code,
+            [property: JsonPropertyName("name")] string Name,
+            [property: JsonPropertyName("variation_amount")] string Amount);
+
+        private record VTpassTransaction(
+            [property: JsonPropertyName("status")] string? Status,
+            [property: JsonPropertyName("transactionId")] string? TransactionId);
     }
 }
