@@ -51,5 +51,10 @@ namespace TatumBank.Infrastructure.Repositories
 
             await _session.Connection.ExecuteAsync(query, account, _session.Transaction);
         }
+
+        public async Task<Guid?> GetCustomerIdAsync(Guid accountId) =>
+            await _session.Connection.QuerySingleOrDefaultAsync<Guid?>(
+            "SELECT CustomerId FROM Accounts WHERE Id = @AccountId",
+            new { AccountId = accountId }, _session.Transaction);
     }
 }
