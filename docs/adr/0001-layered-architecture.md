@@ -28,7 +28,9 @@ DTOs are separate types: requests carry input (e.g. `Password`),
 responses carry only what the client needs.
 
 Expected failures are Outcomes. Unexpected failures (DB down, bugs)
-throw and are handled by global exception middleware (HTTP 500).
+throw and are not caught by services; ASP.NET Core turns them into
+an HTTP 500. In Development the response shows the error details;
+in production it is a plain 500 with no details.
 
 Domain enums (e.g. `BillPaymentStatus`) describe stored state and
 match SQL CHECK constraints. Outcome enums describe the result of one

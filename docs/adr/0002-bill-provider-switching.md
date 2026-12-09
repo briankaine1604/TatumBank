@@ -1,7 +1,8 @@
 # 2. Bill provider switching
 
-Date: 2026-12-06
+Date: 2026-12-09
 
+Status: Accepted
 
 ## Context
 Bill payments (airtime and data) go through one of two providers,
@@ -25,9 +26,11 @@ We needed to decide:
   provider, so the table is never empty.
 - `BillProviderFactory` reads the active provider through HybridCache.
   On a cache miss it loads the row from the database.
-- After every switch the cached value is removed, so the next payment
-  reloads the new provider. A short cache expiry is kept as a safety
-  net in case a removal is ever missed.
+- After every switch the cached value is removed
+  (`BillProviderFactory.ActiveProviderKey`), so the next payment
+  reloads the new provider straight away. HybridCache's default expiry
+  (about 5 minutes) is kept as a safety net in case a removal is ever
+  missed.
 
 Options considered:
 - `appsettings.json`: rejected. Changing it needs a file edit on the
@@ -96,6 +99,11 @@ later if admins need it in the app.
 - `Infrastructure/Database/Scripts/007_CreateProviderSwitchLog.sql`
 - `Infrastructure/Database/Scripts/008_CreateProviderSetting.sql` (table + VTpass seed row)
 - `Domain/Entities/ProviderSettings.cs`, `ProviderSwitchLog.cs`
-- `BLL/BillPayments/ProviderSelection/` (DTOs, outcome, result, repository interfaces)
-- Still to build: the two repositories, `BillProviderFactory` with
-  HybridCache, the switch service and the admin endpoint.
+- `BLL/BillPayments/ProviderSelection/` (DTOs, outcome, result, repository
+  interfaces, `ProviderSettingsService`)
+- `BLL/BillPayments/Providers/BillProviderFactory.cs` (reads the active
+  provider through HybridCache)
+- `Infrastructure/Repositories/ProviderSettingsRepository.cs`,
+  `ProviderSwitchLogRepository.cs`
+- `Api/Controllers/AdminProvidersController.cs`
+  (`GET` and `PUT /api/admin/bill-provider`, admins only; see ADR 0006)
