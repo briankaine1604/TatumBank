@@ -52,7 +52,8 @@ builder.Services.AddScoped<ITransferRepository, TransferRepository>();
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
 builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
 builder.Services.AddScoped<IBillPaymentRepository, BillPaymentRepository>();
-
+builder.Services.AddScoped<IAdminAccountRepository, AdminAccountRepository>();
+builder.Services.AddScoped<IAccountStatusLogRepository, AccountStatusLogRepository>();
 
 // Helpers
 builder.Services.AddSingleton<IPasswordHasher, PasswordHasher>();
@@ -65,6 +66,7 @@ builder.Services.AddScoped<IAdminAuthService, AdminAuthService>();
 builder.Services.AddScoped<ITransactionService, TransactionService>();
 builder.Services.AddScoped<IPurchaseBillService, PurchaseBillService>();
 builder.Services.AddHostedService<BillPaymentRecheckWorker>();
+builder.Services.AddScoped<IAdminAccountService, AdminAccountService>();
 
 //Factory
 builder.Services.AddScoped<IBillProviderFactory, BillProviderFactory>();
