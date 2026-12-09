@@ -5,7 +5,7 @@ Date: 2026-12-06
 
 ## Context
 Bill payments (airtime and data) go through one of two providers,
-VTpass or Baxi. The project brief requires that an admin can switch
+VTpass or CoralPay. The project brief requires that an admin can switch
 between them while the app is running, that payments follow the
 switch automatically, and that HybridCache is used for caching.
 
@@ -61,7 +61,7 @@ correctly who made each switch.
 | Outcome | Meaning | HTTP |
 |---|---|---|
 | `Success` | Switched | 200 |
-| `InvalidProvider` | Not VTpass or Baxi | 400 |
+| `InvalidProvider` | Not VTpass or CoralPay | 400 |
 | `AlreadyActive` | Already the active provider (including when another admin just switched to it) | 409 |
 | `SettingsMissing` | The settings row does not exist (setup script not run) | 500 |
 
