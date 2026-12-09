@@ -151,3 +151,6 @@ CREATE TABLE AccountStatusLog
 	FOREIGN KEY (AdminId) references Admins(Id)
 );
 GO
+CREATE INDEX IX_BillPayments_Status_CreatedAt
+    ON BillPayments (Status, CreatedAt);
+GO
