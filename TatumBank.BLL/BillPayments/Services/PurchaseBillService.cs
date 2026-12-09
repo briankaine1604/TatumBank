@@ -1,4 +1,5 @@
-﻿using TatumBank.BLL.Accounts.Interface;
+﻿using Microsoft.Extensions.Caching.Hybrid;
+using TatumBank.BLL.Accounts.Interface;
 using TatumBank.BLL.Accounts.Models;
 using TatumBank.BLL.BillPayments.DTOs;
 using TatumBank.BLL.BillPayments.Interface;
@@ -19,20 +20,22 @@ namespace TatumBank.BLL.BillPayments.Services
         private readonly ILedger _ledger;
         private readonly IUnitOfWork _unitOfWork;
 
-
+        private readonly HybridCache _cache;
 
         public PurchaseBillService(
             IAccountRepository accountRepository,
             IBillPaymentRepository billPaymentRepository,
             IBillProviderFactory providerFactory,
             ILedger ledger,
-            IUnitOfWork unitOfWork)
+            IUnitOfWork unitOfWork,
+            HybridCache cache)
         {
             _accountRepository = accountRepository;
             _billPaymentRepository = billPaymentRepository;
             _providerFactory = providerFactory;
             _ledger = ledger;
             _unitOfWork = unitOfWork;
+            _cache = cache;
         }
 
         public async Task<PurchaseBillResult> BuyAsync(Guid customerId, PurchaseBillRequestDto request)
@@ -271,5 +274,21 @@ namespace TatumBank.BLL.BillPayments.Services
 
             return results;
         }
+
+
+        public async Task<IReadOnlyList<DataPlanDto>> GetDataPlansAsync(Network network)
+        {
+            var provider = await _providerFactory.GetActiveProviderAsync();
+            return await GetPlansAsync(provider, network);
+        }
+
+        private async Task<IReadOnlyList<DataPlanDto>> GetPlansAsync(IBillProvider provider, Network network)
+        {
+            return await _cache.GetOrCreateAsync(
+                $"dataplans:{provider.Provider}:{network}",
+                async ct => await provider.ListDataPlansAsync(network),
+                new HybridCacheEntryOptions { Expiration = TimeSpan.FromHours(1) });
+        }
+
     }
 }
