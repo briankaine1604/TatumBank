@@ -271,5 +271,14 @@ namespace TatumBank.BLL.BillPayments.Services
 
             return results;
         }
+
+
+        public async Task<IReadOnlyList<DataPlanDto>> GetDataPlansAsync(Network network)
+        {
+            var provider = await _providerFactory.GetActiveProviderAsync();
+            return await provider.ListDataPlansAsync(network);
+        }
+
+
     }
 }

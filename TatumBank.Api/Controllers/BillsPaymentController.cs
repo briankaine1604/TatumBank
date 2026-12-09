@@ -4,6 +4,7 @@ using TatumBank.BLL.BillPayments.DTOs;
 using TatumBank.BLL.BillPayments.Interface;
 using TatumBank.BLL.BillPayments.Models;
 using System.Security.Claims;
+using TatumBank.Domain.Enums;
 
 namespace TatumBank.Api.Controllers
 {
@@ -38,6 +39,13 @@ namespace TatumBank.Api.Controllers
                 BuyBillOutcome.PaymentNotFound => NotFound(new { message = "Payment not found." }),
                 _ => StatusCode(500, new { message = "An unknown error occurred." })
             };
+        }
+
+        [HttpGet("data-plans")]
+        public async Task<IActionResult> GetDataPlans([FromQuery] Network network)
+        {
+            var plans = await _billPaymentService.GetDataPlansAsync(network);
+            return Ok(plans);
         }
 
     }
