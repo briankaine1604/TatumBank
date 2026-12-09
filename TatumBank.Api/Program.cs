@@ -20,6 +20,7 @@ using TatumBank.BLL.Transactions.Service;
 using TatumBank.BLL.Transfers.Interface;
 using TatumBank.BLL.Transfers.Service;
 using TatumBank.Infrastructure.Database;
+using TatumBank.Infrastructure.Providers.CoralPay;
 using TatumBank.Infrastructure.Providers.VTpass;
 using TatumBank.Infrastructure.Repositories;
 using TatumBank.Infrastructure.Security;
@@ -72,7 +73,13 @@ builder.Services.AddHttpClient<IBillProvider,VTpassBillProvider>((sp,client) => 
     client.BaseAddress = new Uri(settings.BaseUrl);
     client.DefaultRequestHeaders.Add("api-key", settings.ApiKey);
 });
-
+builder.Services.Configure<CoralPaySettings>(builder.Configuration.GetSection("Providers:CoralPay"));
+builder.Services.AddHttpClient<IBillProvider, CoralPayBillProvider>("CoralPay", (sp, client) =>
+{
+    var settings = sp.GetRequiredService<IOptions<CoralPaySettings>>().Value;
+    client.BaseAddress = new Uri(settings.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
