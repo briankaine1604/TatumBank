@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Text;
+using TatumBank.Api.Workers;
 using TatumBank.BLL.Accounts.Interface;
 using TatumBank.BLL.Accounts.Services;
 using TatumBank.BLL.Admins.Interface;
@@ -22,6 +23,7 @@ using TatumBank.BLL.Transactions.Service;
 using TatumBank.BLL.Transfers.Interface;
 using TatumBank.BLL.Transfers.Service;
 using TatumBank.Infrastructure.Database;
+using TatumBank.Infrastructure.Providers.CoralPay;
 using TatumBank.Infrastructure.Providers.VTpass;
 using TatumBank.Infrastructure.Repositories;
 using TatumBank.Infrastructure.Security;
@@ -62,7 +64,7 @@ builder.Services.AddScoped<IProviderSettingsService, ProviderSettingsService>();
 builder.Services.AddScoped<IAdminAuthService, AdminAuthService>();
 builder.Services.AddScoped<ITransactionService, TransactionService>();
 builder.Services.AddScoped<IPurchaseBillService, PurchaseBillService>();
-
+builder.Services.AddHostedService<BillPaymentRecheckWorker>();
 
 //Factory
 builder.Services.AddScoped<IBillProviderFactory, BillProviderFactory>();
@@ -79,7 +81,13 @@ builder.Services.AddHttpClient<IBillProvider,VTpassBillProvider>((sp,client) => 
     client.DefaultRequestHeaders.Add("secret-key", settings.SecretKey);
     client.DefaultRequestHeaders.Add("public-key", settings.PublicKey);
 });
-
+builder.Services.Configure<CoralPaySettings>(builder.Configuration.GetSection("Providers:CoralPay"));
+builder.Services.AddHttpClient<IBillProvider, CoralPayBillProvider>("CoralPay", (sp, client) =>
+{
+    var settings = sp.GetRequiredService<IOptions<CoralPaySettings>>().Value;
+    client.BaseAddress = new Uri(settings.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
