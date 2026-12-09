@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Text;
+using TatumBank.Api.Workers;
 using TatumBank.BLL.Accounts.Interface;
 using TatumBank.BLL.Accounts.Services;
 using TatumBank.BLL.Admins.Interface;
@@ -63,7 +64,7 @@ builder.Services.AddScoped<IProviderSettingsService, ProviderSettingsService>();
 builder.Services.AddScoped<IAdminAuthService, AdminAuthService>();
 builder.Services.AddScoped<ITransactionService, TransactionService>();
 builder.Services.AddScoped<IPurchaseBillService, PurchaseBillService>();
-
+builder.Services.AddHostedService<BillPaymentRecheckWorker>();
 
 //Factory
 builder.Services.AddScoped<IBillProviderFactory, BillProviderFactory>();
