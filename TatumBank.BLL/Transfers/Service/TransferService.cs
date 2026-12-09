@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Net.NetworkInformation;
-using System.Text;
-using TatumBank.BLL.Accounts.Interface;
+﻿using TatumBank.BLL.Accounts.Interface;
 using TatumBank.BLL.Common;
 using TatumBank.BLL.Common.Interface;
 using TatumBank.BLL.Transfers.DTOs;
@@ -15,8 +11,8 @@ namespace TatumBank.BLL.Transfers.Service
 {
     public class TransferService : ITransferService
     {
-        public readonly ITransferRepository _transferRepository;
-        public readonly IAccountRepository _accountRepository;
+        private readonly ITransferRepository _transferRepository;
+        private readonly IAccountRepository _accountRepository;
         private readonly IUnitOfWork _unitOfWork;
 
         public TransferService(ITransferRepository transferRepository, IAccountRepository accountRepository, IUnitOfWork unitOfWork)
@@ -33,11 +29,19 @@ namespace TatumBank.BLL.Transfers.Service
                 ? $"AUTO-{Guid.NewGuid():N}".ToUpperInvariant()
                 : request.ClientReference.Trim();
 
+            if (request.Amount <= 0 || decimal.Round(request.Amount, 2) != request.Amount)
+                return new TransferResult { Outcome = TransferOutcome.InvalidAmount };
+
             var sender = await _accountRepository.GetByCustomerIdAsync(customerId);
 
             if(sender == null)
             {
                 return new TransferResult { Outcome = TransferOutcome.SenderAccountNotFound };
+            }
+
+            if (await _transferRepository.ClientReferenceExistsAsync(sender.Id, clientReference))
+            {
+                return new TransferResult { Outcome = TransferOutcome.DuplicateReference };
             }
 
             var receiver = await _accountRepository.GetByAccountNumberAsync(receiverAccount);
@@ -57,7 +61,7 @@ namespace TatumBank.BLL.Transfers.Service
                 return new TransferResult { Outcome = TransferOutcome.SenderAccountInactive };
             }
 
-            if (receiver.Status != AccountStatus.Active)
+            if (receiver.Status == AccountStatus.Closed)
             {
                 return new TransferResult { Outcome = TransferOutcome.ReceiverAccountInactive };
             }
@@ -65,11 +69,6 @@ namespace TatumBank.BLL.Transfers.Service
             if (sender.Balance < request.Amount)
             {
                 return new TransferResult { Outcome = TransferOutcome.InsufficientFunds };
-            }
-
-            if (await _transferRepository.ClientReferenceExistsAsync(sender.Id, clientReference))
-            {
-                return new TransferResult { Outcome = TransferOutcome.DuplicateReference };
             }
 
             var reference = $"TRF-{Guid.NewGuid():N}"[..16].ToUpperInvariant();
@@ -143,12 +142,12 @@ namespace TatumBank.BLL.Transfers.Service
                 Outcome = TransferOutcome.Success,
                 Response = new TransferResponseDto
                 {
-                    reference = reference,
+                    Reference = reference,
                     SenderAccountNumber = sender.AccountNumber,
-                    RecipientAccountNumber = receiver.AccountNumber,
+                    ReceiverAccountNumber = receiver.AccountNumber,
                     Amount = transfer.Amount,
                     Status = transfer.Status,
-                    description = transfer.Description ?? string.Empty,
+                    Description = transfer.Description ?? string.Empty,
                     CreatedAt = TimeHelper.ToLagos(transfer.CreatedAt)
                 }
             };

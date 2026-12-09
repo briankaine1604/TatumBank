@@ -13,6 +13,7 @@ namespace TatumBank.BLL.Transfers.Models
         SenderAccountInactive = 5,
         ReceiverAccountInactive = 6,
         InsufficientFunds = 7,
-        DuplicateReference = 8
+        DuplicateReference = 8,
+        InvalidAmount = 9
     }
 }

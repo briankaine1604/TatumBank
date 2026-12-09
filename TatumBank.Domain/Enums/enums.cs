@@ -19,7 +19,7 @@ public enum BillType { Airtime = 1, Data = 2 }
 
 public enum Network { Mtn = 1, Glo = 2, Airtel = 3, NineMobile = 4 }
 
-public enum BillProvider { VTpass = 1, Baxi = 2 }
+public enum BillProvider { VTpass = 1, CoralPay = 2 }
 
 public enum BillPaymentStatus
 {
@@ -27,4 +27,13 @@ public enum BillPaymentStatus
     Unknown = 2,
     Success = 3,
     Failed = 4
+}
+
+public enum TransactionOutcome
+{
+    Success = 1,
+    InvalidAmount = 2,
+    AccountNotFound = 3,
+    AccountInactive = 4,
+    InsufficientFunds = 5
 }

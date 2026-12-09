@@ -1,6 +1,7 @@
 ﻿using TatumBank.BLL.Admins.DTOs;
 using TatumBank.BLL.Admins.Interface;
 using TatumBank.BLL.Auth.Interface;
+using TatumBank.BLL.Common;
 using TatumBank.BLL.Common.Interface;
 
 namespace TatumBank.BLL.Admins.Services
@@ -34,7 +35,7 @@ namespace TatumBank.BLL.Admins.Services
             return new AdminLoginResponseDto
             {
                 Token = token,
-                ExpiresAt = expiresAt,
+                ExpiresAt = TimeHelper.ToLagos(expiresAt),
                 Email = admin.Email
             };
         }
