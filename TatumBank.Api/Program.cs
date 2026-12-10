@@ -5,7 +5,6 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Text;
 using TatumBank.Api.Workers;
-using TatumBank.BLL.Accounts;
 using TatumBank.BLL.Accounts.Interface;
 using TatumBank.BLL.Accounts.Services;
 using TatumBank.BLL.Admins.Interface;
@@ -51,6 +50,9 @@ builder.Services.AddScoped<IProviderSettingsRepository, ProviderSettingsReposito
 builder.Services.AddScoped<IProviderSwitchLogRepository, ProviderSwitchLogRepository>();
 builder.Services.AddScoped<ITransferRepository, TransferRepository>();
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
+builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
+builder.Services.AddScoped<IBillPaymentRepository, BillPaymentRepository>();
+builder.Services.AddScoped<IAdminAccountRepository, AdminAccountRepository>();
 
 
 // Helpers

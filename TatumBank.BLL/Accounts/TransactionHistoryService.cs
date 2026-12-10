@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using TatumBank.BLL.Accounts.DTOs;
 using TatumBank.BLL.Accounts.Interface;
+using TatumBank.BLL.Transactions.Interface;
 using TatumBank.Domain.Entities;
 using TatumBank.Domain.Enums;
 
