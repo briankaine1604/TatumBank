@@ -37,13 +37,12 @@ CHECK constraints and any saved rows remain valid.
 - `ListDataPlansAsync(network)`: the data plans and prices for a network
 
 Every method answers in our own types (`ProviderPaymentResult`,
-`ProviderOutcome`, `DataPlanDto`), never in a provider's JSON. The
+`ProviderOutcome`, `DataPlanDto`). The
 bill payment service only ever talks to `IBillProvider`, so it does not
 know or care which provider is behind it.
 
 ### 2. Adapter: one class per provider
-Each provider has its own adapter in `Infrastructure/Providers/<Name>/`
-that translates between our contract and the provider's API:
+Each provider has its own adapter that translates between our contract and the provider's API:
 
 - `VTpassBillProvider`: builds VTpass's payloads, sends the key headers,
   and maps VTpass codes (`000` + `delivered`, `099`, `016`, ...) to
@@ -91,13 +90,6 @@ A timeout, a lost connection, an unreadable reply or a non-200 HTTP
 status means we cannot tell whether the airtime was delivered. Adapters
 return `Unknown` in all of these cases and never `Failed`. ADR 0005
 explains what happens to an Unknown payment.
-
-## Who built what
-- Strategy contract, `IBillProviderFactory` and `BillProviderFactory`: Brian
-- VTpass adapter: Brian
-- CoralPay adapter, its DTOs and registration: Toheeb
-- Provider settings source, admin switch and cache clear (ADR 0002): Toheeb
-- Bill payment service and endpoints that use the factory: Brian
 
 ## Consequences
 - Adding a third provider means a new adapter class, one registration
