@@ -53,10 +53,7 @@ login system to maintain.
 ### 4. Admins are created by script, not by an endpoint
 There is no "create admin" endpoint, so nobody can make themselves an
 admin through the API. For development, `009_SeedDevAdmin.sql` creates
-one shared test admin (`admin@tatumbank.dev`) with a BCrypt hash. The
-password is shared privately within the team, never in the repository.
-In a real deployment each staff member would get their own admin
-account.
+one shared test admin (`admin@tatumbank.dev`) with a BCrypt hash. 
 
 ### 5. Account statuses and what they allow
 `AccountStatus` was agreed with the database design, so every service
@@ -68,7 +65,7 @@ enforces the same rules:
 | Receive transfers and deposits | Yes | Yes | No |
 | Send transfers, withdraw, buy airtime or data | Yes | No | No |
 
-Frozen works like a bank "Post No Debit": nothing can leave the account,
+For a Frozen account nothing can leave the account,
 but money can still arrive, so an innocent sender's transfer does not
 fail.
 
