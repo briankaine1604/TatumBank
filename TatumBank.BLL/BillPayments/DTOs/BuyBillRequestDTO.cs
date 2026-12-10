@@ -11,7 +11,8 @@ public class PurchaseBillRequestDto
     [Required]
     public Network Network { get; set; }
 
-    [Required, MaxLength(20)]
+    [Required]
+    [RegularExpression(@"^0\d{10}$", ErrorMessage = "Phone number must be 11 digits starting with 0, e.g. 08012345678.")]
     public string PhoneNumber { get; set; } = string.Empty;
 
     [Range(0.01, 1000000)]

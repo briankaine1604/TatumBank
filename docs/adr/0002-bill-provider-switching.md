@@ -1,12 +1,12 @@
 # 2. Bill provider switching
 
-Date: 2026-12-06
+Date: 2026-12-09
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 Bill payments (airtime and data) go through one of two providers,
-VTpass or Baxi. The project brief requires that an admin can switch
+VTpass or CoralPay. The project brief requires that an admin can switch
 between them while the app is running, that payments follow the
 switch automatically, and that HybridCache is used for caching.
 
@@ -26,9 +26,11 @@ We needed to decide:
   provider, so the table is never empty.
 - `BillProviderFactory` reads the active provider through HybridCache.
   On a cache miss it loads the row from the database.
-- After every switch the cached value is removed, so the next payment
-  reloads the new provider. A short cache expiry is kept as a safety
-  net in case a removal is ever missed.
+- After every switch the cached value is removed
+  (`BillProviderFactory.ActiveProviderKey`), so the next payment
+  reloads the new provider straight away. HybridCache's default expiry
+  (about 5 minutes) is kept as a safety net in case a removal is ever
+  missed.
 
 Options considered:
 - `appsettings.json`: rejected. Changing it needs a file edit on the
@@ -62,7 +64,7 @@ correctly who made each switch.
 | Outcome | Meaning | HTTP |
 |---|---|---|
 | `Success` | Switched | 200 |
-| `InvalidProvider` | Not VTpass or Baxi | 400 |
+| `InvalidProvider` | Not VTpass or CoralPay | 400 |
 | `AlreadyActive` | Already the active provider (including when another admin just switched to it) | 409 |
 | `SettingsMissing` | The settings row does not exist (setup script not run) | 500 |
 
@@ -97,6 +99,11 @@ later if admins need it in the app.
 - `Infrastructure/Database/Scripts/007_CreateProviderSwitchLog.sql`
 - `Infrastructure/Database/Scripts/008_CreateProviderSetting.sql` (table + VTpass seed row)
 - `Domain/Entities/ProviderSettings.cs`, `ProviderSwitchLog.cs`
-- `BLL/BillPayments/ProviderSelection/` (DTOs, outcome, result, repository interfaces)
-- Still to build: the two repositories, `BillProviderFactory` with
-  HybridCache, the switch service and the admin endpoint.
+- `BLL/BillPayments/ProviderSelection/` (DTOs, outcome, result, repository
+  interfaces, `ProviderSettingsService`)
+- `BLL/BillPayments/Providers/BillProviderFactory.cs` (reads the active
+  provider through HybridCache)
+- `Infrastructure/Repositories/ProviderSettingsRepository.cs`,
+  `ProviderSwitchLogRepository.cs`
+- `Api/Controllers/AdminProvidersController.cs`
+  (`GET` and `PUT /api/admin/bill-provider`, admins only; see ADR 0006)

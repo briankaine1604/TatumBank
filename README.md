@@ -2,7 +2,7 @@
 
 A banking Web API that onboards new customers and lets them transact:
 intrabank transfers and bill payments (airtime and data). Bill payments
-go through two providers, VTpass and Baxi, and an admin can switch
+go through two providers, VTpass and CoralPay, and an admin can switch
 between them while the app is running.
 
 Interbank transfers are out of scope for now.
@@ -34,12 +34,14 @@ Interbank transfers are out of scope for now.
 ## Features
 
 - [x] Customer registration
-- [ ] Customer and admin login (JWT)
-- [ ] Accounts: create, view, deposit, withdraw, transaction history
-- [ ] Intrabank transfers
-- [ ] Bill payments: airtime and data through VTpass or Baxi
-- [ ] Admin: switch the active bill provider
-- [ ] Re-check of pending bill payments every 5 minutes
+- [x] Customer and admin login (JWT)
+- [x] Accounts: create on registration, deposit, withdraw, view balance
+- [ ] Transaction history for customers
+- [x] Intrabank transfers
+- [x] Bill payments: airtime and data through VTpass or CoralPay, with a data plans list
+- [x] Admin: switch the active bill provider
+- [x] Re-check of pending and unknown bill payments every 5 minutes
+- [x] Admin: list and view accounts; freeze, unfreeze and close accounts
 
 ## Architecture
 
@@ -71,7 +73,7 @@ Bill payments use three design patterns:
 
 - **Strategy:** `IBillProvider` is the one shape every provider follows.
   The payment service only talks to this interface.
-- **Adapter:** VTpass and Baxi each have a class that translates our
+- **Adapter:** VTpass and CoralPay each have a class that translates our
   request into their API format, and their reply back into our result.
 - **Factory:** `BillProviderFactory` returns the provider the admin
   selected. The choice is stored in the `ProviderSettings` table and
@@ -156,6 +158,10 @@ Try `POST /api/auth/register`.
 | `006_CreateTransactions.sql` | Transactions (the ledger) |
 | `007_CreateProviderSwitchLog.sql` | ProviderSwitchLog (history of provider switches) |
 | `008_CreateProviderSetting.sql` | ProviderSettings, with VTpass as the starting provider |
+| `009_SeedDevAdmin.sql` | The shared development admin (development only) |
+| `010_CreateAccountStatusLog.sql` | AccountStatusLog (history of freeze, unfreeze and close) |
+| `011_IndexBillPaymentsStatus.sql` | Index that keeps the re-check worker's query fast |
+
 
 Scripts are in `TatumBank.Infrastructure/Database/Scripts`.
 
@@ -216,7 +222,7 @@ Follow the Register example:
 |---|---|
 | [0001-layered-architecture.md](docs/adr/0001-layered-architecture.md) | The layers, DTOs vs entities, and using Outcomes and Results instead of exceptions for expected failures |
 | [0002-bill-provider-switching.md](docs/adr/0002-bill-provider-switching.md) | Where the active provider is stored and cached, how a switch is saved safely, and the switch history |
-| [0003-provider-integration-patterns.md](docs/adr/0003-provider-integration-patterns.md) | Factory, Strategy and Adapter for VTpass and Baxi |
+| [0003-provider-integration-patterns.md](docs/adr/0003-provider-integration-patterns.md) | Factory, Strategy and Adapter for VTpass and CoralPay |
 | [0004-money-safety-and-duplicates.md](docs/adr/0004-money-safety-and-duplicates.md) | One database transaction per money movement, the ledger, and duplicate prevention |
 | [0005-bill-payment-failures-and-refunds.md](docs/adr/0005-bill-payment-failures-and-refunds.md) | Bill payment statuses, timeouts, refunds and the re-check worker |
-| [0006-login-and-admin-accounts.md](docs/adr/0006-login-and-admin-accounts.md) | Login tokens, password hashing and how admin accounts are created |
+| [0006-login-and-admin-accounts.md](docs/adr/0006-login-and-admin-accounts.md) | Login, roles, password hashing, how admins are created, account statuses and the admin account endpoints |

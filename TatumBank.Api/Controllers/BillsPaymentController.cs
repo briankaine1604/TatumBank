@@ -1,0 +1,52 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using TatumBank.BLL.BillPayments.DTOs;
+using TatumBank.BLL.BillPayments.Interface;
+using TatumBank.BLL.BillPayments.Models;
+using System.Security.Claims;
+using TatumBank.Domain.Enums;
+
+namespace TatumBank.Api.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    [Authorize]
+    public class BillsPaymentController : ControllerBase
+    {
+        private readonly IPurchaseBillService _billPaymentService;
+        public BillsPaymentController(IPurchaseBillService billPaymentService)
+        {
+            _billPaymentService = billPaymentService;
+        }
+        [HttpPost("purchase")]
+        public async Task<IActionResult> PurchaseBill([FromBody] PurchaseBillRequestDto request)
+        {
+            var value = User.FindFirstValue("Sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!Guid.TryParse(value, out var customerId))
+                return Unauthorized();
+            var result = await _billPaymentService.BuyAsync(customerId, request);
+            return result.Outcome switch
+            {
+                BuyBillOutcome.Success => Ok(result.Payment),
+                BuyBillOutcome.Pending => Accepted(result.Payment),
+                BuyBillOutcome.Unknown => Accepted(result.Payment),
+                BuyBillOutcome.Failed => UnprocessableEntity(result.Payment),
+                BuyBillOutcome.InsufficientFunds => BadRequest(new { message = "Insufficient funds." }),
+                BuyBillOutcome.AccountNotFound => NotFound(new { message = "Your account was not found." }),
+                BuyBillOutcome.AccountFrozen => BadRequest(new { message = "Your account is frozen." }),
+                BuyBillOutcome.InvalidDataPlan => BadRequest(new { message = "Invalid data plan code." }),
+                BuyBillOutcome.DuplicateReference => Conflict(new { message = "Duplicate reference detected." }),
+                BuyBillOutcome.PaymentNotFound => NotFound(new { message = "Payment not found." }),
+                _ => StatusCode(500, new { message = "An unknown error occurred." })
+            };
+        }
+
+        [HttpGet("data-plans")]
+        public async Task<IActionResult> GetDataPlans([FromQuery] Network network)
+        {
+            var plans = await _billPaymentService.GetDataPlansAsync(network);
+            return Ok(plans);
+        }
+
+    }
+}

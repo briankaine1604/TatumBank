@@ -131,3 +131,26 @@ CREATE TABLE ProviderSettings
 
 INSERT INTO ProviderSettings (Id, ActiveProvider) VALUES (1, 1);
 GO
+
+IF NOT EXISTS (SELECT 1 FROM Admins WHERE Email = 'admin@tatumbank.dev')
+BEGIN
+	INSERT INTO Admins(Id, Email, PasswordHash)
+	VALUES (NEWID(), 'admin@tatumbank.dev', '$2a$11$f7sPy0.CTNN5Fe4AEqXlEe6hwzAkNFKIwu8adfwG5JnjduoRsIBjO');
+END
+
+GO
+CREATE TABLE AccountStatusLog 
+(
+	Id UNIQUEIDENTIFIER PRIMARY KEY,
+	AccountId UNIQUEIDENTIFIER NOT NULL,
+	AdminId UNIQUEIDENTIFIER NOT NULL,
+	FromStatus INT NOT NULL CHECK (FromStatus IN (1, 2, 3)),
+	ToStatus INT NOT NULL CHECK (ToStatus IN(1, 2, 3)),
+	ChangedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+	FOREIGN KEY (AccountId) references Accounts(Id),
+	FOREIGN KEY (AdminId) references Admins(Id)
+);
+GO
+CREATE INDEX IX_BillPayments_Status_CreatedAt
+    ON BillPayments (Status, CreatedAt);
+GO

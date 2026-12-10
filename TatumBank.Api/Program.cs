@@ -1,8 +1,10 @@
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Text;
+using TatumBank.Api.Workers;
 using TatumBank.BLL.Accounts;
 using TatumBank.BLL.Accounts.Interface;
 using TatumBank.BLL.Accounts.Services;
@@ -10,17 +12,22 @@ using TatumBank.BLL.Admins.Interface;
 using TatumBank.BLL.Admins.Services;
 using TatumBank.BLL.Auth.Interface;
 using TatumBank.BLL.Auth.Services;
+using TatumBank.BLL.BillPayments.Interface;
 using TatumBank.BLL.BillPayments.Providers;
 using TatumBank.BLL.BillPayments.ProviderSelection.Interface;
 using TatumBank.BLL.BillPayments.ProviderSelection.Services;
+using TatumBank.BLL.BillPayments.Services;
 using TatumBank.BLL.Common.Interface;
 using TatumBank.BLL.Customers.Interface;
+using TatumBank.BLL.Transactions.Interface;
+using TatumBank.BLL.Transactions.Service;
 using TatumBank.BLL.Transfers.Interface;
 using TatumBank.BLL.Transfers.Service;
 using TatumBank.Infrastructure.Database;
+using TatumBank.Infrastructure.Providers.CoralPay;
+using TatumBank.Infrastructure.Providers.VTpass;
 using TatumBank.Infrastructure.Repositories;
 using TatumBank.Infrastructure.Security;
-//using TatumBank.Infrastructure.Providers.VTpass;
 
 var builder = WebApplication.CreateBuilder(args);
 SqlMapper.AddTypeHandler(new UtcDateTimeHandler());
@@ -35,6 +42,7 @@ builder.Services.AddSingleton<IDbConnectionFactory, DbConnectionFactory>();
 builder.Services.AddScoped<UnitOfWork>();
 builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<UnitOfWork>());
 builder.Services.AddScoped<IDbSession>(sp => sp.GetRequiredService<UnitOfWork>());
+builder.Services.AddScoped<ILedger, Ledger>();
 
 // Repositories
 builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
@@ -43,8 +51,6 @@ builder.Services.AddScoped<IProviderSettingsRepository, ProviderSettingsReposito
 builder.Services.AddScoped<IProviderSwitchLogRepository, ProviderSwitchLogRepository>();
 builder.Services.AddScoped<ITransferRepository, TransferRepository>();
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
-builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
-builder.Services.AddScoped<ITransactionHistoryService, TransactionHistoryService>();
 
 
 // Helpers
@@ -55,15 +61,33 @@ builder.Services.AddSingleton<IAccountNumberGenerator, AccountNumberGenerator>()
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProviderSettingsService, ProviderSettingsService>();
 builder.Services.AddScoped<IAdminAuthService, AdminAuthService>();
-
+builder.Services.AddScoped<ITransactionService, TransactionService>();
+builder.Services.AddScoped<IPurchaseBillService, PurchaseBillService>();
+builder.Services.AddHostedService<BillPaymentRecheckWorker>();
+builder.Services.AddScoped<IAdminAccountService, AdminAccountService>();
 
 //Factory
 builder.Services.AddScoped<IBillProviderFactory, BillProviderFactory>();
 builder.Services.AddScoped<ITransferService, TransferService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 
+//providers
+builder.Services.Configure<VTpassSettings>(builder.Configuration.GetSection("Providers:VTpass"));
+builder.Services.AddHttpClient<IBillProvider,VTpassBillProvider>((sp,client) => { 
 
-
+    var settings = sp.GetRequiredService<IOptions<VTpassSettings>>().Value;
+    client.BaseAddress = new Uri(settings.BaseUrl);
+    client.DefaultRequestHeaders.Add("api-key", settings.ApiKey);
+    client.DefaultRequestHeaders.Add("secret-key", settings.SecretKey);
+    client.DefaultRequestHeaders.Add("public-key", settings.PublicKey);
+});
+builder.Services.Configure<CoralPaySettings>(builder.Configuration.GetSection("Providers:CoralPay"));
+builder.Services.AddHttpClient<IBillProvider, CoralPayBillProvider>("CoralPay", (sp, client) =>
+{
+    var settings = sp.GetRequiredService<IOptions<CoralPaySettings>>().Value;
+    client.BaseAddress = new Uri(settings.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
@@ -94,9 +118,6 @@ builder.Services.AddSwaggerGen(options =>
         [new OpenApiSecuritySchemeReference("Bearer", document)] = []
     });
 });
-
-// Biller
-//builder.Services.AddScoped<IBillProvider, VTpassBillProvider>();
 
 var app = builder.Build();
 

@@ -1,6 +1,8 @@
-﻿using System;
+﻿using Microsoft.Extensions.Caching.Hybrid;
+using System;
 using System.Collections.Generic;
 using System.Text;
+using TatumBank.BLL.BillPayments.Providers;
 using TatumBank.BLL.BillPayments.ProviderSelection.DTOs;
 using TatumBank.BLL.BillPayments.ProviderSelection.Interface;
 using TatumBank.BLL.BillPayments.ProviderSelection.Models;
@@ -14,12 +16,14 @@ namespace TatumBank.BLL.BillPayments.ProviderSelection.Services
         private readonly IProviderSettingsRepository _settingsRepository;
         private readonly IProviderSwitchLogRepository _switchLogRepository;
         private readonly IUnitOfWork _unitOfWork;
+        private readonly HybridCache _cache;
 
-        public ProviderSettingsService(IProviderSettingsRepository settingsRepository, IProviderSwitchLogRepository switchLogRepository, IUnitOfWork unitOfWork)
+        public ProviderSettingsService(IProviderSettingsRepository settingsRepository, IProviderSwitchLogRepository switchLogRepository, IUnitOfWork unitOfWork, HybridCache cache)
         {
             _settingsRepository = settingsRepository;
             _switchLogRepository = switchLogRepository;
             _unitOfWork = unitOfWork;
+            _cache = cache;
         }
         private ProviderSettingResponseDto ToResponseDto(ProviderSettings settings)
         {
@@ -68,7 +72,7 @@ namespace TatumBank.BLL.BillPayments.ProviderSelection.Services
                         Outcome = SwitchProviderOutcome.AlreadyActive,
                         Response = ToResponseDto(latest)
                     };
-                };
+                }
                 var log = new ProviderSwitchLog
                 {
                     AdminId = adminId,
@@ -83,7 +87,7 @@ namespace TatumBank.BLL.BillPayments.ProviderSelection.Services
                 throw;
             }
 
-            // clear the cached provider here once the factory and HybridCache are added.
+            await _cache.RemoveAsync(BillProviderFactory.ActiveProviderKey);
 
             var saved = await _settingsRepository.GetAsync();
             return new SwitchProviderResult

@@ -1,45 +1,73 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
-using TatumBank.BLL.Accounts.DTOs;
-using TatumBank.BLL.Accounts.Interface;
+using TatumBank.BLL.Transactions.DTOs;
+using TatumBank.BLL.Transactions.Models;
+using TatumBank.BLL.Transactions.Service;
+using TatumBank.Domain.Enums;
 
 namespace TatumBank.Api.Controllers
 {
-    public class TransactionsController : Controller
+    [Route("api/[controller]")]
+    [ApiController]
+    [Authorize]
+    public class TransactionsController : ControllerBase
     {
-        private readonly ITransactionHistoryService _history;
+        private readonly ITransactionService _transactionService;
 
-        public TransactionsController(ITransactionHistoryService history) => _history = history;
-        [HttpGet("api/accounts/{accountId:guid}/transactions")]
-        public async Task<ActionResult<IReadOnlyList<TransactionResponseDto>>> GetAccountHistory(
-            Guid accountId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+        public TransactionsController(ITransactionService transactionService)
         {
-            var idClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!Guid.TryParse(idClaim, out var customerId))
+            _transactionService = transactionService;
+        }
+
+        [HttpPost("deposit")]
+        public async Task<IActionResult> Deposit([FromBody] TransactionRequestDto request)
+        {
+            var value = User.FindFirstValue("Sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!Guid.TryParse(value, out var customerId))
+                return Unauthorized();
+            var result = await _transactionService.DepositAsync(customerId, request);
+
+            return ToResponse(result);
+        }
+
+        [HttpPost("withdraw")]
+        public async Task<IActionResult> Withdraw([FromBody] TransactionRequestDto request)
+        {
+            var value = User.FindFirstValue("Sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!Guid.TryParse(value, out var customerId))
                 return Unauthorized();
 
-            var result = await _history.GetAccountHistoryAsync(
-                accountId, customerId, User.IsInRole("Admin"), page, pageSize);
+            var result = await _transactionService.WithdrawAsync(customerId, request);
 
-            return result is null ? NotFound() : Ok(result);
+            return ToResponse(result);
         }
 
-        [HttpGet("api/transactions/{id:guid}")]
-        [Authorize(Roles = "Admin")]
-        public async Task<ActionResult<TransactionResponseDto>> GetById(Guid id)
+        [HttpGet("balance")]
+        public async Task<IActionResult> GetBalance()
         {
-            var result = await _history.GetByIdAsync(id);
-            return result is null ? NotFound() : Ok(result);
+            var value = User.FindFirstValue("Sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!Guid.TryParse(value, out var customerId))
+                return Unauthorized();
+            var result = await _transactionService.GetBalanceAsync(customerId);
+            return result.Outcome switch
+            {
+                TransactionOutcome.Success => Ok(result.Response),
+                TransactionOutcome.AccountNotFound => NotFound(new { message = "Your account was not found." }),
+                _ => StatusCode(500)
+            };
         }
 
-        [HttpGet("api/users/{userId:guid}/transactions")]
-        [Authorize(Roles = "Admin")]
-        public async Task<ActionResult<IReadOnlyList<TransactionResponseDto>>> GetByUser(
-        Guid userId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+
+
+        private IActionResult ToResponse(TransactionResult result) => result.Outcome switch
         {
-            var result = await _history.GetCustomerHistoryAsync(userId, page, pageSize);
-            return Ok(result);
-        }
+            TransactionOutcome.Success => StatusCode(201, result.Response),
+            TransactionOutcome.InvalidAmount => BadRequest(new { message = "Invalid amount." }),
+            TransactionOutcome.AccountNotFound => NotFound(new { message = "Your account was not found." }),
+            TransactionOutcome.AccountInactive => StatusCode(403, new { message = "Your account cannot do this right now." }),
+            TransactionOutcome.InsufficientFunds => UnprocessableEntity(new { message = "Insufficient funds." }),
+            _ => StatusCode(500)
+        };
     }
 }
