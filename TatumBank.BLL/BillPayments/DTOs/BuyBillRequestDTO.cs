@@ -5,10 +5,10 @@ namespace TatumBank.BLL.BillPayments.DTOs;
 
 public class PurchaseBillRequestDto
 {
-    [Required]
+    [Required, EnumDataType(typeof(BillType))]
     public BillType BillType { get; set; }
 
-    [Required]
+    [Required, EnumDataType(typeof(Network))]
     public Network Network { get; set; }
 
     [Required]

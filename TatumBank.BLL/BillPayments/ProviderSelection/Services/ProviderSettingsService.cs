@@ -1,13 +1,10 @@
 ﻿using Microsoft.Extensions.Caching.Hybrid;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using TatumBank.BLL.BillPayments.Providers;
 using TatumBank.BLL.BillPayments.ProviderSelection.DTOs;
 using TatumBank.BLL.BillPayments.ProviderSelection.Interface;
 using TatumBank.BLL.BillPayments.ProviderSelection.Models;
 using TatumBank.BLL.Common.Interface;
 using TatumBank.Domain.Entities;
+using TatumBank.Domain.Enums;
 
 namespace TatumBank.BLL.BillPayments.ProviderSelection.Services
 {
@@ -17,6 +14,8 @@ namespace TatumBank.BLL.BillPayments.ProviderSelection.Services
         private readonly IProviderSwitchLogRepository _switchLogRepository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly HybridCache _cache;
+
+        private const string ActiveProviderKey = "ActiveProvider";
 
         public ProviderSettingsService(IProviderSettingsRepository settingsRepository, IProviderSwitchLogRepository switchLogRepository, IUnitOfWork unitOfWork, HybridCache cache)
         {
@@ -40,6 +39,14 @@ namespace TatumBank.BLL.BillPayments.ProviderSelection.Services
             if (settings == null) return null;
             return ToResponseDto(settings);
         }
+
+        public async Task<BillProvider> GetActiveProviderAsync()
+            => await _cache.GetOrCreateAsync(ActiveProviderKey, async ct =>
+            {
+                var settings = await _settingsRepository.GetAsync()
+                    ?? throw new InvalidOperationException("ProviderSettings row missing, run the setup script");
+                return settings.ActiveProvider;
+            });
         public async Task<SwitchProviderResult> SwitchAsync(SwitchProviderRequestDto request, Guid adminId)
         {
             if (!Enum.IsDefined(request.Provider))
@@ -87,7 +94,7 @@ namespace TatumBank.BLL.BillPayments.ProviderSelection.Services
                 throw;
             }
 
-            await _cache.RemoveAsync(BillProviderFactory.ActiveProviderKey);
+            await _cache.RemoveAsync(ActiveProviderKey);
 
             var saved = await _settingsRepository.GetAsync();
             return new SwitchProviderResult

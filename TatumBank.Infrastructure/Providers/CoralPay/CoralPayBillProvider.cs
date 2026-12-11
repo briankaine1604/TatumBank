@@ -11,6 +11,7 @@ namespace TatumBank.Infrastructure.Providers.CoralPay
     {
         private readonly HttpClient _httpClient;
         private readonly ILogger<CoralPayBillProvider> _logger;
+
         public CoralPayBillProvider(HttpClient httpClient, ILogger<CoralPayBillProvider> logger)
         {
             _httpClient = httpClient;

@@ -1,50 +1,27 @@
-﻿
-using TatumBank.Domain.Enums;
-using Microsoft.Extensions.Caching.Hybrid;
+﻿using Microsoft.Extensions.DependencyInjection;
 using TatumBank.BLL.BillPayments.ProviderSelection.Interface;
+using TatumBank.Domain.Enums;
 
 namespace TatumBank.BLL.BillPayments.Providers;
 
 public class BillProviderFactory : IBillProviderFactory
 {
-    private readonly IEnumerable<IBillProvider> _billProviders;
+    private readonly IServiceProvider _sp;
 
-    private readonly HybridCache _cache;
+    //private readonly IEnumerable<IBillProvider> _billProviders;
 
-    private readonly IProviderSettingsRepository _settingsRepository;
+    private readonly IProviderSettingsService _settings;
 
     public const string ActiveProviderKey = "ActiveProvider";
 
-    public BillProviderFactory(IEnumerable<IBillProvider> billProviders, HybridCache cache, IProviderSettingsRepository settingsRepository)
+    public BillProviderFactory(IServiceProvider sp, IProviderSettingsService settings)
     {
-        _billProviders = billProviders;
-        _cache = cache;
-        _settingsRepository = settingsRepository;
+        _sp = sp;
+        _settings = settings;
     }
 
-    public IBillProvider GetProvider(BillProvider provider)
-    {
-        var wantedProvider = _billProviders.FirstOrDefault(p => p.Provider == provider);
-
-        if (wantedProvider == null)
-        {
-            throw new InvalidOperationException($"No adapter registered for {provider}");
-        }
-
-        return wantedProvider;
-    }
+    public IBillProvider GetProvider(BillProvider provider) => _sp.GetRequiredKeyedService<IBillProvider>(provider);
 
     public async Task<IBillProvider> GetActiveProviderAsync()
-    {
-        var activeProviderSetting = await _cache.GetOrCreateAsync(ActiveProviderKey,async ct =>
-        {
-            var settings = await _settingsRepository.GetAsync();
-            if (settings == null)
-            {
-                throw new InvalidOperationException("ProviderSettings row missing, run the setup script");
-            }
-            return settings.ActiveProvider;
-        });
-        return GetProvider(activeProviderSetting);
-    }
+        => GetProvider(await _settings.GetActiveProviderAsync());
 }
