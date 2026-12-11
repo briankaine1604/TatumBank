@@ -1,10 +1,12 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 using TatumBank.BLL.BillPayments.DTOs;
 using TatumBank.BLL.BillPayments.Interface;
 using TatumBank.BLL.BillPayments.Models;
-using System.Security.Claims;
 using TatumBank.Domain.Enums;
+
 
 namespace TatumBank.Api.Controllers
 {
@@ -42,9 +44,12 @@ namespace TatumBank.Api.Controllers
         }
 
         [HttpGet("data-plans")]
-        public async Task<IActionResult> GetDataPlans([FromQuery] Network network)
+        public async Task<IActionResult> GetDataPlans([FromQuery] Network? network)
         {
-            var plans = await _billPaymentService.GetDataPlansAsync(network);
+            if (network is null || !Enum.IsDefined(network.Value))
+                return BadRequest(new { message = "Data plan list not available. Please select a network." });
+
+            var plans = await _billPaymentService.GetDataPlansAsync(network.Value);
             return Ok(plans);
         }
 

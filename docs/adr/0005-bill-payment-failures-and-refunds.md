@@ -106,10 +106,7 @@ We ask the providers (polling) instead of waiting for them to call us
 - The customer may wait up to about 7 minutes (2-minute wait plus one
   5-minute round) to see a Pending or Unknown payment settled.
 - If a provider stays unreachable, its Unknown payments stay Unknown and
-  the money stays held, with no time limit. A real bank would send
-  these to manual review after some hours (an admin list of stuck
-  payments and a "mark as delivered / refund" action, both logged).
-  This is not built.
+  the money stays held, with no time limit.
 - If more than one copy of the API runs, each runs its own worker. A
   double refund is still impossible (the refund reference is unique),
   but the same payment may be checked twice.

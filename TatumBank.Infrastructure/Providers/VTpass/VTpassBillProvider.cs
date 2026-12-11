@@ -97,7 +97,7 @@ namespace TatumBank.Infrastructure.Providers.VTpass
         }
 
 
-        //For normalizing the provider response into our own model, so we can handle all providers the same way
+       
         private static ProviderPaymentResult MapResponse(string body)
         {
             VTpassReply? reply;
