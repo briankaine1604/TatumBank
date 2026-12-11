@@ -53,6 +53,7 @@ builder.Services.AddScoped<IAdminRepository, AdminRepository>();
 builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
 builder.Services.AddScoped<IBillPaymentRepository, BillPaymentRepository>();
 builder.Services.AddScoped<IAdminAccountRepository, AdminAccountRepository>();
+builder.Services.AddScoped<IAccountStatusLogRepository, AccountStatusLogRepository>();
 
 
 // Helpers
