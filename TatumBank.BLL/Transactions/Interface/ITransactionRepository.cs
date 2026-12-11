@@ -7,6 +7,11 @@ namespace TatumBank.BLL.Transactions.Interface
 {
     public interface ITransactionRepository
     {
+        Task<Transaction?> GetByIdAsync(Guid id);
+
+        Task<IReadOnlyList<Transaction>> GetByAccountIdAsync(Guid accountId, int page, int pageSize);
+
+        Task<IReadOnlyList<Transaction>> GetByCustomerIdAsync(Guid customerId, int page, int pageSize);
         Task<decimal?> DebitAsync(Guid accountId, decimal amount);
 
         Task<decimal?> CreditAsync(Guid accountId, decimal amount);

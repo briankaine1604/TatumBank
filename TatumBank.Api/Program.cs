@@ -56,6 +56,7 @@ builder.Services.AddScoped<IBillPaymentRepository, BillPaymentRepository>();
 builder.Services.AddScoped<IAdminAccountRepository, AdminAccountRepository>();
 builder.Services.AddScoped<IAccountStatusLogRepository, AccountStatusLogRepository>();
 
+
 // Helpers
 builder.Services.AddSingleton<IPasswordHasher, PasswordHasher>();
 builder.Services.AddSingleton<IAccountNumberGenerator, AccountNumberGenerator>();
