@@ -4,6 +4,7 @@ using TatumBank.Api.Extensions;
 using TatumBank.BLL.BillPayments.ProviderSelection.DTOs;
 using TatumBank.BLL.BillPayments.ProviderSelection.Interface;
 using TatumBank.BLL.BillPayments.ProviderSelection.Models;
+using TatumBank.Domain.Enums;
 
 namespace TatumBank.Api.Controllers
 {
@@ -17,15 +18,16 @@ namespace TatumBank.Api.Controllers
         {
             _providerSettingsService = providerSettingsService;
         }
-
         [HttpGet]
-        public async Task<IActionResult> GetCurrent()
+        public async Task<IActionResult> GetCurrent([FromQuery] BillType billType)
         {
-            var settings = await _providerSettingsService.GetCurrentProviderAsync();
+            var settings = await _providerSettingsService.GetCurrentProviderAsync(billType);
+
             if (settings == null)
             {
                 return StatusCode(500, new { message = "Provider settings are not set up." });
             }
+
             return Ok(settings);
         }
 

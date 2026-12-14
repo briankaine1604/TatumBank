@@ -4,8 +4,6 @@ namespace TatumBank.Domain.Entities;
 
 public class ProviderSettings
 {
-    public int Id { get; set; } = 1;
+    public BillType BillType { get; set; } 
     public BillProvider ActiveProvider { get; set; }
-    public Guid? UpdatedByAdminId { get; set; }
-    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

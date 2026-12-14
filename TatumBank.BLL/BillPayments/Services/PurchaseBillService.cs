@@ -51,8 +51,28 @@ namespace TatumBank.BLL.BillPayments.Services
             {
                 return new PurchaseBillResult { Outcome = BuyBillOutcome.AccountFrozen };
             }
+            if (account.Status != AccountStatus.Active)
+            {
+                return new PurchaseBillResult { Outcome = BuyBillOutcome.AccountFrozen };
+            }
 
-            var provider = await _providerFactory.GetActiveProviderAsync();
+            // Validate bill type
+            if (!Enum.IsDefined(typeof(BillType), request.BillType))
+            {
+                return new PurchaseBillResult
+                {
+                    Outcome = BuyBillOutcome.InvalidBillType
+                };
+            }
+            if (!Enum.IsDefined(typeof(Network), request.Network))
+            {
+                return new PurchaseBillResult
+                {
+                    Outcome = BuyBillOutcome.InvalidNetwork
+                };
+            }
+
+            var provider = await _providerFactory.GetActiveProviderAsync(request.BillType);
 
             var amount = request.Amount;
 
@@ -278,7 +298,7 @@ namespace TatumBank.BLL.BillPayments.Services
 
         public async Task<IReadOnlyList<DataPlanDto>> GetDataPlansAsync(Network network)
         {
-            var provider = await _providerFactory.GetActiveProviderAsync();
+            var provider = await _providerFactory.GetActiveProviderAsync(BillType.Data);
             return await GetPlansAsync(provider, network);
         }
 

@@ -20,6 +20,8 @@
 
         DuplicateReference = 9,
 
-        PaymentNotFound = 10
+        PaymentNotFound = 10,
+        InvalidBillType = 11,
+        InvalidNetwork = 12,
     }
 }

@@ -37,6 +37,8 @@ namespace TatumBank.Api.Controllers
                 BuyBillOutcome.AccountNotFound => NotFound(new { message = "Your account was not found." }),
                 BuyBillOutcome.AccountFrozen => BadRequest(new { message = "Your account is frozen." }),
                 BuyBillOutcome.InvalidDataPlan => BadRequest(new { message = "Invalid data plan code." }),
+                BuyBillOutcome.InvalidBillType => BadRequest(new { message = "Invalid bill type selected." }),
+                BuyBillOutcome.InvalidNetwork => BadRequest(new { message = "Invalid network selected." }),
                 BuyBillOutcome.DuplicateReference => Conflict(new { message = "Duplicate reference detected." }),
                 BuyBillOutcome.PaymentNotFound => NotFound(new { message = "Payment not found." }),
                 _ => StatusCode(500, new { message = "An unknown error occurred." })

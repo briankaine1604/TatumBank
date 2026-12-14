@@ -6,4 +6,5 @@ public enum SwitchProviderOutcome
     InvalidProvider = 2,
     AlreadyActive = 3,
     SettingsMissing = 4,
+    InvalidBillType = 5,
 }

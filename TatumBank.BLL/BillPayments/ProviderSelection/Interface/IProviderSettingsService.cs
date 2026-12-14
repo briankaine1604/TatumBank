@@ -5,9 +5,9 @@ namespace TatumBank.BLL.BillPayments.ProviderSelection.Interface
 {
     public interface IProviderSettingsService
     {
-        Task<ProviderSettingResponseDto?> GetCurrentProviderAsync();
+        Task<ProviderSettingResponseDto?> GetCurrentProviderAsync(BillType billType);
         Task<SwitchProviderResult> SwitchAsync(SwitchProviderRequestDto request, Guid adminId);
 
-        Task<BillProvider> GetActiveProviderAsync();
+        Task<BillProvider> GetActiveProviderAsync(BillType billType);
     }
 }
