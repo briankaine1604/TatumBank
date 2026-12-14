@@ -67,23 +67,34 @@ folder (for example `CoralPay/DTOs/`); nothing outside the adapter sees
 them.
 
 ### 3. Factory: one place that hands out the right adapter
-`BillProviderFactory` (in the BLL) receives every registered
-`IBillProvider` and offers two methods:
+`BillProviderFactory` (in the BLL) offers two methods:
 
-- `GetActiveProviderAsync()`: the provider the admin has chosen, read
-  through HybridCache (see ADR 0002). Used for new purchases and for
-  listing data plans.
+- `GetActiveProviderAsync(billType)`: the provider the admin has chosen
+  for airtime or for data. It asks `ProviderSettingsService`, which
+  reads the setting through HybridCache (see ADR 0002). Used for new
+  purchases and for listing data plans (always the data provider).
 - `GetProvider(BillProvider)`: a specific provider. Used when re-checking
   a payment, so the check always goes to the provider that handled it,
   even if the admin has switched since.
 
+Each adapter is registered as a keyed service, with its `BillProvider`
+value as the key (`AddKeyedTransient<IBillProvider>(BillProvider.VTpass, ...)`).
+`GetProvider` asks for that key, so only the adapter that is needed is
+built. A provider with broken settings therefore cannot stop the other
+provider from working.
+
+Option considered: register every adapter as `IBillProvider` and search
+the list (`IEnumerable<IBillProvider>`). This was the first version; it
+was replaced because it built every adapter on every request.
+
 ### 4. Each adapter gets its own HttpClient
-Both adapters are registered with `AddHttpClient<IBillProvider, ...>()`.
-Each has its own base address, headers and timeout in `appsettings.json`
-under `Providers:VTpass` and `Providers:CoralPay`. CoralPay's client is
-registered under its own name (`"CoralPay"`) so the two clients never
-share settings, and it has a 30-second timeout instead of the
-100-second default.
+Each adapter is registered as a typed HttpClient
+(`AddHttpClient<VTpassBillProvider>`, `AddHttpClient<CoralPayBillProvider>`),
+so each has its own base address, headers and timeout from
+`appsettings.json` (`Providers:VTpass`, `Providers:CoralPay`). Both use
+a 30-second timeout instead of the 100-second default. The
+registrations are grouped in `AddBillProviders` in
+`Api/Extensions/ServiceCollectionExtensions.cs`.
 
 ### 5. Every failure to reach a provider becomes Unknown
 A timeout, a lost connection, an unreadable reply or a non-200 HTTP
@@ -95,8 +106,8 @@ explains what happens to an Unknown payment.
 - Adding a third provider means a new adapter class, one registration
   line, a new enum value and a new SQL CHECK script. The bill payment
   service does not change.
-- The admin can switch providers without a restart; the next purchase
-  uses the new adapter.
+- The admin can switch providers without a restart, for airtime and
+  data separately; the next purchase of that type uses the new adapter.
 - Data plan codes belong to a provider (VTpass codes look like
   `mtn-10mb-100`, CoralPay codes like `MTN_1_GB_DATA_BUNDLE_MONTHLY`).
   A customer must fetch the plan list again after a switch. The data
@@ -113,4 +124,5 @@ explains what happens to an Unknown payment.
   and result types)
 - `Infrastructure/Providers/VTpass/`
 - `Infrastructure/Providers/CoralPay/` (adapter, settings, DTOs)
-- `Api/Program.cs` (the two `AddHttpClient` registrations)
+- `Api/Extensions/ServiceCollectionExtensions.cs` (`AddBillProviders`:
+  the HttpClient and keyed registrations)
