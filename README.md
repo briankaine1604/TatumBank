@@ -2,8 +2,9 @@
 
 A banking Web API that onboards new customers and lets them transact:
 intrabank transfers and bill payments (airtime and data). Bill payments
-go through two providers, VTpass and CoralPay, and an admin can switch
-between them while the app is running.
+go through two providers, VTpass and CoralPay, and an admin can choose
+which provider handles airtime and which handles data while the app is
+running.
 
 Interbank transfers are out of scope for now.
 
@@ -36,10 +37,10 @@ Interbank transfers are out of scope for now.
 - [x] Customer registration
 - [x] Customer and admin login (JWT)
 - [x] Accounts: create on registration, deposit, withdraw, view balance
-- [ ] Transaction history for customers
+- [x] Transaction history for customers
 - [x] Intrabank transfers
 - [x] Bill payments: airtime and data through VTpass or CoralPay, with a data plans list
-- [x] Admin: switch the active bill provider
+- [x] Admin: switch the active bill provider, separately for airtime and data
 - [x] Re-check of pending and unknown bill payments every 5 minutes
 - [x] Admin: list and view accounts; freeze, unfreeze and close accounts
 
@@ -76,8 +77,9 @@ Bill payments use three design patterns:
 - **Adapter:** VTpass and CoralPay each have a class that translates our
   request into their API format, and their reply back into our result.
 - **Factory:** `BillProviderFactory` returns the provider the admin
-  selected. The choice is stored in the `ProviderSettings` table and
-  read through HybridCache.
+  selected for that bill type (airtime or data). The choice is stored in
+  the `ProviderSettings` table, one row per bill type, and read through
+  HybridCache.
 
 ## Solution structure
 
@@ -85,28 +87,32 @@ Bill payments use three design patterns:
 |---|---|---|
 | `TatumBank.Domain` | Entities (one per table) and enums | nothing |
 | `TatumBank.BLL` | Services, DTOs, Outcomes, Results and all interfaces | Domain |
-| `TatumBank.Infrastructure` | Repositories (Dapper), database plumbing, security, SQL scripts | BLL, Domain |
-| `TatumBank.Api` | Controllers, `Program.cs`, configuration | BLL, Infrastructure |
+| `TatumBank.Infrastructure` | Repositories (Dapper), database plumbing, security, providers, SQL scripts | BLL, Domain |
+| `TatumBank.Api` | Controllers, `Program.cs`, service registrations, background worker, configuration | BLL, Infrastructure |
 
 BLL never references Infrastructure. It defines interfaces, Infrastructure
-implements them, and `Program.cs` connects the two.
+implements them, and the API's startup (`Program.cs` and
+`Extensions/ServiceCollectionExtensions.cs`) connects the two.
 
 ### What lives where
 
 | Layer | Folder | Job |
 |---|---|---|
 | Controller | `TatumBank.Api/Controllers` | Takes a RequestDto, calls the service, maps the Outcome to an HTTP status |
+| Service registrations | `TatumBank.Api/Extensions/ServiceCollectionExtensions.cs` | Registers every repository, service and provider, grouped by area |
+| Background worker | `TatumBank.Api/Workers` | Re-checks pending and unknown bill payments |
 | Service | `TatumBank.BLL/<Feature>/Services` | Business rules; decides the Outcome |
 | Interfaces | `TatumBank.BLL/<Feature>/Interface` | Service and repository contracts |
 | DTOs | `TatumBank.BLL/<Feature>/DTOs` | Shapes coming in and going out |
 | Outcomes and Results | `TatumBank.BLL/<Feature>/Models` | What happened, plus the response |
 | Repository | `TatumBank.Infrastructure/Repositories` | SQL only, no decisions |
+| Providers | `TatumBank.Infrastructure/Providers` | One adapter per bill provider |
 | Unit of Work | `TatumBank.Infrastructure/Database` | One connection and transaction per request |
 | Entities and enums | `TatumBank.Domain` | Mirror the database tables |
 
-Features in BLL: `Auth`, `Accounts`, `Customers`, `Transfers`,
-`BillPayments` (with `BillPayments/ProviderSelection` for the admin
-provider switch), and `Common` for shared pieces.
+Features in BLL: `Auth`, `Accounts`, `Customers`, `Admins`, `Transfers`,
+`Transactions`, `BillPayments` (with `BillPayments/ProviderSelection`
+for the admin provider switch), and `Common` for shared pieces.
 
 ## Getting started
 
@@ -156,12 +162,11 @@ Try `POST /api/auth/register`.
 | `004_CreateTransfers.sql` | Transfers |
 | `005_BillsPayments.sql` | BillPayments |
 | `006_CreateTransactions.sql` | Transactions (the ledger) |
-| `007_CreateProviderSwitchLog.sql` | ProviderSwitchLog (history of provider switches) |
-| `008_CreateProviderSetting.sql` | ProviderSettings, with VTpass as the starting provider |
+| `007_CreateProviderSwitchLog.sql` | ProviderSwitchLog (history of provider switches, per bill type) |
+| `008_CreateProviderSetting.sql` | ProviderSettings, one row per bill type, both starting on VTpass |
 | `009_SeedDevAdmin.sql` | The shared development admin (development only) |
 | `010_CreateAccountStatusLog.sql` | AccountStatusLog (history of freeze, unfreeze and close) |
 | `011_IndexBillPaymentsStatus.sql` | Index that keeps the re-check worker's query fast |
-
 
 Scripts are in `TatumBank.Infrastructure/Database/Scripts`.
 
@@ -191,7 +196,9 @@ Follow the Register example:
    `Rollback()` plus `throw;` in a `catch`.
 5. **Controller action** that calls the service and switches on the
    Outcome.
-6. **Register** the service and repository in `Program.cs` as scoped.
+6. **Register** the service and repository as scoped, in the matching
+   method of `TatumBank.Api/Extensions/ServiceCollectionExtensions.cs`
+   (`AddRepositories` or `AddApplicationServices`), not in `Program.cs`.
 
 ## Rules
 
@@ -221,8 +228,8 @@ Follow the Register example:
 | File | What it records |
 |---|---|
 | [0001-layered-architecture.md](docs/adr/0001-layered-architecture.md) | The layers, DTOs vs entities, and using Outcomes and Results instead of exceptions for expected failures |
-| [0002-bill-provider-switching.md](docs/adr/0002-bill-provider-switching.md) | Where the active provider is stored and cached, how a switch is saved safely, and the switch history |
-| [0003-provider-integration-patterns.md](docs/adr/0003-provider-integration-patterns.md) | Factory, Strategy and Adapter for VTpass and CoralPay |
+| [0002-bill-provider-switching.md](docs/adr/0002-bill-provider-switching.md) | Where the active provider for each bill type is stored and cached, how a switch is saved safely, and the switch history |
+| [0003-provider-integration-patterns.md](docs/adr/0003-provider-integration-patterns.md) | Factory, Strategy and Adapter for VTpass and CoralPay, and keyed provider registration |
 | [0004-money-safety-and-duplicates.md](docs/adr/0004-money-safety-and-duplicates.md) | One database transaction per money movement, the ledger, and duplicate prevention |
 | [0005-bill-payment-failures-and-refunds.md](docs/adr/0005-bill-payment-failures-and-refunds.md) | Bill payment statuses, timeouts, refunds and the re-check worker |
 | [0006-login-and-admin-accounts.md](docs/adr/0006-login-and-admin-accounts.md) | Login, roles, password hashing, how admins are created, account statuses and the admin account endpoints |

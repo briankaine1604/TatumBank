@@ -113,23 +113,25 @@ CREATE TABLE ProviderSwitchLog
 (
     Id           UNIQUEIDENTIFIER PRIMARY KEY,
     AdminId      UNIQUEIDENTIFIER NOT NULL,
+    BillType     INT              NOT NULL CHECK (BillType IN (1, 2)),
     FromProvider INT              NOT NULL CHECK (FromProvider IN (1, 2)),
     ToProvider   INT              NOT NULL CHECK (ToProvider IN (1, 2)),
     SwitchedAt   DATETIME2        NOT NULL DEFAULT SYSUTCDATETIME(),
-    FOREIGN KEY (AdminId) REFERENCES Admins(Id)
+    FOREIGN KEY (AdminId) REFERENCES Admins(Id),
+    CHECK (FromProvider <> ToProvider)
 );
 GO
 
 CREATE TABLE ProviderSettings
 (
-    Id               INT              PRIMARY KEY CHECK (Id = 1),
-    ActiveProvider   INT              NOT NULL CHECK (ActiveProvider IN (1, 2)),
-    UpdatedByAdminId UNIQUEIDENTIFIER NULL,
-    UpdatedAt        DATETIME2        NOT NULL DEFAULT SYSUTCDATETIME(),
-    FOREIGN KEY (UpdatedByAdminId) REFERENCES Admins(Id)
+    BillType       INT NOT NULL PRIMARY KEY CHECK (BillType IN (1, 2)),
+    ActiveProvider INT NOT NULL CHECK (ActiveProvider IN (1, 2))
 );
 
-INSERT INTO ProviderSettings (Id, ActiveProvider) VALUES (1, 1);
+INSERT INTO ProviderSettings (BillType, ActiveProvider)
+VALUES
+    (1, 1),  
+    (2, 1); 
 GO
 
 IF NOT EXISTS (SELECT 1 FROM Admins WHERE Email = 'admin@tatumbank.dev')

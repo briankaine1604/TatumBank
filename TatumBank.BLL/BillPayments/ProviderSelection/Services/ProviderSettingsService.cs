@@ -143,8 +143,11 @@ public class ProviderSettingsService : IProviderSettingsService
                     };
                 }
 
-                throw new InvalidOperationException(
-                    "Provider settings were changed by another request. Please retry.");
+                return new SwitchProviderResult
+                {
+                    Outcome = SwitchProviderOutcome.ChangedByAnotherAdmin,
+                    Response = ToResponseDto(latest)
+                };
             }
 
             var log = new ProviderSwitchLog

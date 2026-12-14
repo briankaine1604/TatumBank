@@ -7,4 +7,5 @@ public enum SwitchProviderOutcome
     AlreadyActive = 3,
     SettingsMissing = 4,
     InvalidBillType = 5,
+    ChangedByAnotherAdmin = 6
 }
