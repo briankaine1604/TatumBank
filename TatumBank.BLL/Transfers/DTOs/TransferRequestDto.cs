@@ -4,7 +4,7 @@ namespace TatumBank.BLL.Transfers;
 
 public class TransferRequestDto
 {
-    [Range(1, 100000000)]
+    [Range(50, 10000000, ErrorMessage = "Transfer amount must be between ₦50 and ₦10,000,000.")]
     public decimal Amount { get; set; }
 
     [Required, MaxLength(20)]
