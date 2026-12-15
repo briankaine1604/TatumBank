@@ -14,6 +14,24 @@ namespace TatumBank.BLL.Transactions.Service
 {
     public class TransactionService : ITransactionService
     {
+        public async Task<IReadOnlyList<TransactionHistoryDto>> GetHistoryAsync(Guid customerId, int page, int pageSize)
+        {
+            page = Math.Max(page, 1);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
+            var list = await _transactionRepository.GetByCustomerAsync(customerId, page, pageSize);
+            return list.Select(ToHistoryDto).ToList();
+        }
+
+        public async Task<TransactionHistoryDto?> GetByIdAsync(Guid transactionId)
+        {
+            var transaction = await _transactionRepository.GetByIdAsync(transactionId);
+            return transaction is null ? null : ToHistoryDto(transaction);
+        }
+
+        private static TransactionHistoryDto ToHistoryDto(Transaction t) => new(
+            t.Id, t.AccountId, t.Type.ToString(), t.Category.ToString(),
+            t.Amount, t.BalanceAfter, t.Reference, t.Description, t.CreatedAt);
         private readonly ITransactionRepository _transactionRepository;
         private readonly IAccountRepository _accountRepository;
         private readonly IUnitOfWork _unitOfWork;
