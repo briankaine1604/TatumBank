@@ -169,10 +169,10 @@ namespace TatumBank.BLL.BillPayments.Services
             {
                 await _billPaymentRepository.AddAsync(payment);
 
-                var debit = await _ledger.DebitAsync(
-                    account.Id, amount, TransactionCategory.BillPayment, $"BILL-{payment.RequestId}",
-                    description: $"{payment.BillType} {payment.Network} {payment.PhoneNumber}",
-                    billPaymentId: payment.Id);
+                var debit = await _ledger.CollectBillPaymentAsync(
+    account.Id, payment.Provider, amount, $"BILL-{payment.RequestId}",
+    $"{payment.BillType} {payment.Network} {payment.PhoneNumber}",
+    payment.Id);
 
                 if (!debit.IsSuccess)
                 {
@@ -231,10 +231,10 @@ namespace TatumBank.BLL.BillPayments.Services
 
                 if (payment.Status == BillPaymentStatus.Failed)
                 {
-                    var refund = await _ledger.CreditAsync(
-                        account.Id, amount, TransactionCategory.Refund, $"BILL-{payment.RequestId}-R",
-                        description: "Reversal of failed bill payment",
-                        billPaymentId: payment.Id);
+                    var refund = await _ledger.RefundBillPaymentAsync(
+    account.Id, payment.Provider, amount, $"BILL-{payment.RequestId}-R",
+    "Reversal of failed bill payment",
+    payment.Id);
 
                     if (!refund.IsSuccess)
                         throw new InvalidOperationException($"Refund failed for payment {payment.Id}: {refund.Status}");
@@ -317,9 +317,9 @@ namespace TatumBank.BLL.BillPayments.Services
 
                 if (newStatus == BillPaymentStatus.Failed)
                 {
-                    var refund = await _ledger.CreditAsync(
-                        payment.AccountId, payment.Amount, TransactionCategory.Refund, $"BILL-{payment.RequestId}-R",
-                        description: "Reversal of failed bill payment", billPaymentId: payment.Id);
+                    var refund = await _ledger.RefundBillPaymentAsync(
+    payment.AccountId, payment.Provider, payment.Amount, $"BILL-{payment.RequestId}-R",
+    "Reversal of failed bill payment", payment.Id);
 
                     if (!refund.IsSuccess)
                         throw new InvalidOperationException($"Refund failed for payment {payment.Id}: {refund.Status}");
