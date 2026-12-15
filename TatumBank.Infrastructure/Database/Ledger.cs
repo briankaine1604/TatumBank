@@ -26,6 +26,110 @@ namespace TatumBank.Infrastructure.Database
             string? description = null, Guid? transferId = null, Guid? billPaymentId = null) =>
             MoveAsync(TransactionType.Credit, accountId, amount, category, reference,
                       description, transferId, billPaymentId);
+    
+        public async Task<AccountMovementOutcome> CollectBillPaymentAsync(
+            Guid customerAccountId, BillProvider provider, decimal amount,
+            string reference, string? description, Guid billPaymentId)
+        {
+            var customerSide = await DebitAsync(customerAccountId, amount,
+                TransactionCategory.BillPayment, reference, description, billPaymentId: billPaymentId);
+
+            if (!customerSide.IsSuccess)
+                return customerSide;
+
+            await PostToLedgerAccountAsync(CollectionAccountCode(provider), TransactionType.Credit,
+                amount, TransactionCategory.BillPayment, reference, description, billPaymentId);
+
+            return customerSide;
+        }
+
+        public async Task<AccountMovementOutcome> RefundBillPaymentAsync(
+            Guid customerAccountId, BillProvider provider, decimal amount,
+            string reference, string? description, Guid billPaymentId)
+        {
+            var customerSide = await CreditAsync(customerAccountId, amount,
+                TransactionCategory.Refund, reference, description, billPaymentId: billPaymentId);
+
+            if (!customerSide.IsSuccess)
+                return customerSide;
+
+            await PostToLedgerAccountAsync(CollectionAccountCode(provider), TransactionType.Debit,
+                amount, TransactionCategory.Refund, reference, description, billPaymentId);
+
+            return customerSide;
+        }
+
+        private static string CollectionAccountCode(BillProvider provider) => provider switch
+        {
+            BillProvider.VTpass => "COLL-VTPASS",
+            BillProvider.CoralPay => "COLL-CORALPAY",
+            _ => throw new ArgumentOutOfRangeException(nameof(provider), provider, "No collection account for this provider.")
+        };
+
+        private async Task PostToLedgerAccountAsync(
+            string code, TransactionType type, decimal amount, TransactionCategory category,
+            string reference, string? description, Guid? billPaymentId)
+        {
+            var tx = _session.Transaction
+                ?? throw new InvalidOperationException(
+                    "The ledger must run inside a database transaction. Begin one first.");
+            var conn = _session.Connection;
+
+            var account = await conn.QuerySingleOrDefaultAsync<LedgerAccount>(
+                type == TransactionType.Debit ? LedgerDebitSql : LedgerCreditSql,
+                new { Code = code, Amount = amount }, tx);
+
+            if (account is null)
+                throw new InvalidOperationException(
+                    $"Could not post a {type} of {amount} to ledger account {code}. " +
+                    "Check that script 012 has run and the account has enough balance.");
+
+            var entry = new LedgerEntry
+            {
+                LedgerAccountId = account.Id,
+                Type = type,
+                Category = category,
+                Amount = amount,
+                BalanceAfter = account.Balance,
+                Reference = reference,
+                Description = description,
+                BillPaymentId = billPaymentId
+            };
+
+            await conn.ExecuteAsync(InsertLedgerEntrySql, new
+            {
+                entry.Id,
+                entry.LedgerAccountId,
+                Type = (int)entry.Type,
+                Category = (int)entry.Category,
+                entry.Amount,
+                entry.BalanceAfter,
+                entry.Reference,
+                entry.Description,
+                entry.BillPaymentId,
+                entry.CreatedAt
+            }, tx);
+        }
+
+        private const string LedgerCreditSql = @"
+        UPDATE LedgerAccounts
+        SET Balance = Balance + @Amount
+        OUTPUT INSERTED.Id, INSERTED.Code, INSERTED.Name, INSERTED.Balance, INSERTED.CreatedAt
+        WHERE Code = @Code;";
+
+        private const string LedgerDebitSql = @"
+        UPDATE LedgerAccounts
+        SET Balance = Balance - @Amount
+        OUTPUT INSERTED.Id, INSERTED.Code, INSERTED.Name, INSERTED.Balance, INSERTED.CreatedAt
+        WHERE Code = @Code AND Balance >= @Amount;";
+
+        private const string InsertLedgerEntrySql = @"
+        INSERT INTO LedgerEntries
+            (Id, LedgerAccountId, Type, Category, Amount, BalanceAfter, Reference,
+             Description, BillPaymentId, CreatedAt)
+        VALUES
+            (@Id, @LedgerAccountId, @Type, @Category, @Amount, @BalanceAfter, @Reference,
+             @Description, @BillPaymentId, @CreatedAt);";
 
         private async Task<AccountMovementOutcome> MoveAsync(
             TransactionType type, Guid accountId, decimal amount, TransactionCategory category,
