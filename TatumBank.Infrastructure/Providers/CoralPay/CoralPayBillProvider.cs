@@ -85,10 +85,14 @@ namespace TatumBank.Infrastructure.Providers.CoralPay
             var body = new CoralPayPaymentRequestDto
             {
                 PaymentReference = providerPaymentRequest.RequestId,
+                TranId = providerPaymentRequest.RequestId,
                 CustomerId = providerPaymentRequest.PhoneNumber,
                 PackageSlug = packageSlug,
                 PhoneNumber = providerPaymentRequest.PhoneNumber,
-                Amount = providerPaymentRequest.Amount
+                Amount = providerPaymentRequest.Amount,
+                CustomerName = providerPaymentRequest.CustomerName,
+                Email = providerPaymentRequest.Email,
+                AccountNumber = providerPaymentRequest.AccountNumber
             };
 
             // 3. Send it and read the reply

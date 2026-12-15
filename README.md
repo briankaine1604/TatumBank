@@ -167,6 +167,7 @@ Try `POST /api/auth/register`.
 | `009_SeedDevAdmin.sql` | The shared development admin (development only) |
 | `010_CreateAccountStatusLog.sql` | AccountStatusLog (history of freeze, unfreeze and close) |
 | `011_IndexBillPaymentsStatus.sql` | Index that keeps the re-check worker's query fast |
+| `012_CreateLedgerAccounts.sql` | LedgerAccounts and LedgerEntries for bill-payment ledger postings |
 
 Scripts are in `TatumBank.Infrastructure/Database/Scripts`.
 

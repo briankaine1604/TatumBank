@@ -8,6 +8,7 @@ using TatumBank.BLL.BillPayments.Models;
 using TatumBank.BLL.BillPayments.Providers;
 using TatumBank.BLL.Common;
 using TatumBank.BLL.Common.Interface;
+using TatumBank.BLL.Customers.Interface;
 using TatumBank.Domain.Entities;
 using TatumBank.Domain.Enums;
 
@@ -21,6 +22,7 @@ namespace TatumBank.BLL.BillPayments.Services
         private readonly ILedger _ledger;
         private readonly IUnitOfWork _unitOfWork;
         private readonly ILogger<PurchaseBillService> _logger;
+        private readonly ICustomerRepository _customerRepository;
         private readonly HybridCache _cache;
 
         public PurchaseBillService(
@@ -30,7 +32,8 @@ namespace TatumBank.BLL.BillPayments.Services
             ILedger ledger,
             IUnitOfWork unitOfWork,
             ILogger<PurchaseBillService> logger,
-            HybridCache cache)
+            HybridCache cache,
+            ICustomerRepository customerRepository)
         {
             _accountRepository = accountRepository;
             _billPaymentRepository = billPaymentRepository;
@@ -39,6 +42,7 @@ namespace TatumBank.BLL.BillPayments.Services
             _unitOfWork = unitOfWork;
             _logger = logger;
             _cache = cache;
+            _customerRepository = customerRepository;
         }
 
         public async Task<PurchaseBillResult> AirtimePurchaseAsync(Guid customerId, AirtimePurchaseRequestDto request)
@@ -370,6 +374,12 @@ namespace TatumBank.BLL.BillPayments.Services
 
         private async Task<PurchaseBillResult> ExecutePurchaseAsync(Account account,IBillProvider provider, BillType billType,Network network,string phoneNumber,decimal amount,string? dataPlanCode,string clientReference)
         {
+            var customer = await _customerRepository.GetByIdAsync(account.CustomerId);
+
+            if (customer == null)
+            {
+                return new PurchaseBillResult { Outcome = BuyBillOutcome.AccountNotFound };
+            }
             if (await _billPaymentRepository.GetByClientReferenceAsync(clientReference, account.Id) != null)
             {
                 return new PurchaseBillResult { Outcome = BuyBillOutcome.DuplicateReference };
@@ -395,9 +405,9 @@ namespace TatumBank.BLL.BillPayments.Services
             {
                 await _billPaymentRepository.AddAsync(payment);
                 var debit = await _ledger.CollectBillPaymentAsync(
-    account.Id, payment.Provider, amount, $"BILL-{payment.RequestId}",
-    $"{payment.BillType} {payment.Network} {payment.PhoneNumber}",
-    payment.Id);
+                account.Id, payment.Provider, amount, $"BILL-{payment.RequestId}",
+                $"{payment.BillType} {payment.Network} {payment.PhoneNumber}",
+                 payment.Id);
 
                 if (!debit.IsSuccess)
                 {
@@ -423,7 +433,10 @@ namespace TatumBank.BLL.BillPayments.Services
                     BillType = payment.BillType,
                     Network = payment.Network,
                     PhoneNumber = payment.PhoneNumber,
-                    DataPlanCode = payment.DataPlanCode
+                    DataPlanCode = payment.DataPlanCode,
+                    CustomerName = $"{customer.FirstName} {customer.LastName}".Trim(),
+                    Email = customer.Email,
+                    AccountNumber = account.AccountNumber
                 });
             }
             catch (Exception ex)
