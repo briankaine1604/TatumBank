@@ -1,9 +1,11 @@
-﻿using Microsoft.Extensions.Options;
+﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using TatumBank.BLL.BillPayments.Providers;
 using TatumBank.Domain.Enums;
+using TatumBank.Infrastructure.Database;
 
 namespace TatumBank.Infrastructure.Providers.VTpass
 {
@@ -11,10 +13,12 @@ namespace TatumBank.Infrastructure.Providers.VTpass
     {
 
         private readonly HttpClient _http;
-
-        public VTpassBillProvider(HttpClient http)
+        private readonly ILogger<VTpassBillProvider> _logger;
+        private const string NotConfirmedMessage = "We couldn't confirm your purchase yet. We'll check and update you shortly.";
+        public VTpassBillProvider(HttpClient http, ILogger<VTpassBillProvider> logger)
         {
             _http = http;
+            _logger = logger;
         }
         public BillProvider Provider => BillProvider.VTpass;
 
@@ -39,25 +43,34 @@ namespace TatumBank.Infrastructure.Providers.VTpass
 
         private async Task<ProviderPaymentResult> SendAsync(string path, object payload)
         {
+            HttpResponseMessage response;
             string body;
             try
             {
-                var response = await _http.PostAsJsonAsync(path, payload);
+                response = await _http.PostAsJsonAsync(path, payload);
                 body = await response.Content.ReadAsStringAsync();
             }
-            catch (HttpRequestException)
+            catch (HttpRequestException ex)
             {
-                return new ProviderPaymentResult { Outcome = ProviderOutcome.Unknown, ProviderMessage = "Could not reach the provider." };
+                _logger.LogWarning(ex, "VTpass {Path} could not be reached", path);
+                return new ProviderPaymentResult { Outcome = ProviderOutcome.Unknown, ProviderMessage = NotConfirmedMessage };
             }
-            catch (TaskCanceledException)
+            catch (TaskCanceledException ex)
             {
-                return new ProviderPaymentResult { Outcome = ProviderOutcome.Unknown, ProviderMessage = "The provider did not respond in time." };
+                _logger.LogWarning(ex, "VTpass {Path} timed out", path);
+                return new ProviderPaymentResult { Outcome = ProviderOutcome.Unknown, ProviderMessage = NotConfirmedMessage };
             }
 
-            return MapResponse(body);
+            var result = MapResponse(body);
+
+            if (result.Outcome != ProviderOutcome.Success)
+                _logger.LogWarning("VTpass {Path} returned HTTP {Status}, outcome {Outcome}: {Body}",
+                    path, (int)response.StatusCode, result.Outcome, body);
+
+            return result;
         }
 
-       
+
 
         public Task<ProviderPaymentResult> CheckStatusAsync(string requestId) 
             => SendAsync("requery", new { request_id = requestId });
@@ -102,7 +115,7 @@ namespace TatumBank.Infrastructure.Providers.VTpass
         {
             VTpassReply? reply;
             try { reply = JsonSerializer.Deserialize<VTpassReply>(body); }
-            catch (JsonException) { return new ProviderPaymentResult { Outcome = ProviderOutcome.Unknown }; }
+            catch (JsonException) { return new ProviderPaymentResult { Outcome = ProviderOutcome.Unknown, ProviderMessage = NotConfirmedMessage }; }
 
             var tx = reply?.Content?.Transactions;
 

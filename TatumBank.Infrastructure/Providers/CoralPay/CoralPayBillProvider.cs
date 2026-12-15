@@ -11,6 +11,7 @@ namespace TatumBank.Infrastructure.Providers.CoralPay
     {
         private readonly HttpClient _httpClient;
         private readonly ILogger<CoralPayBillProvider> _logger;
+        private const string NotConfirmedMessage = "We couldn't confirm your purchase yet. We'll check and update you shortly.";
 
         public CoralPayBillProvider(HttpClient httpClient, ILogger<CoralPayBillProvider> logger)
         {
@@ -19,6 +20,7 @@ namespace TatumBank.Infrastructure.Providers.CoralPay
         }
 
         public BillProvider Provider => BillProvider.CoralPay;
+
         private static readonly Dictionary<Network, (string BillerSlug, string AirtimeSlug)> Slugs = new()
         {
             [Network.Mtn] = ("MTN_NIGERIA", "MTN_VTU"),
@@ -26,6 +28,7 @@ namespace TatumBank.Infrastructure.Providers.CoralPay
             [Network.Glo] = ("GLO_NIGERIA", "GLO_VTU"),
             [Network.NineMobile] = ("9MOBILE_NIGERIA", "9MOBILE_VTU"),
         };
+
         public async Task<List<DataPlanDto>> ListDataPlansAsync(Network network)
         {
             var billerSlug = Slugs[network].BillerSlug;
@@ -64,7 +67,6 @@ namespace TatumBank.Infrastructure.Providers.CoralPay
 
         public async Task<ProviderPaymentResult> BuyAsync(ProviderPaymentRequest providerPaymentRequest)
         {
-
             // 1. Pick the package slug: fixed slug for airtime, the chosen plan for data
             var packageSlug = providerPaymentRequest.BillType == BillType.Airtime
                 ? Slugs[providerPaymentRequest.Network].AirtimeSlug
@@ -96,19 +98,29 @@ namespace TatumBank.Infrastructure.Providers.CoralPay
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    _logger.LogWarning("CoralPay payment {RequestId} returned HTTP {Status}",
-                        providerPaymentRequest.RequestId, (int)response.StatusCode);
-                    return Unknown("CoralPay did not respond properly.");
+                    var status = (int)response.StatusCode;
+                    var errorBody = await response.Content.ReadAsStringAsync();
+                    _logger.LogWarning("CoralPay payment {RequestId} returned HTTP {Status}: {Body}",
+                        providerPaymentRequest.RequestId, status, errorBody);
+                    return status is 400 or 422
+                        ? new ProviderPaymentResult { Outcome = ProviderOutcome.Failed, ProviderMessage = "CoralPay rejected the request." }
+                        : Unknown(NotConfirmedMessage);
                 }
 
                 var reply = await response.Content.ReadFromJsonAsync<CoralPayResponseDto<CoralPayPaymentDetailsDto>>();
-                return ToResult(reply);
+                var result = ToResult(reply);
+
+                if (result.Outcome != ProviderOutcome.Success)
+                    _logger.LogWarning("CoralPay payment {RequestId}: code {Code}, outcome {Outcome}, message {Message}",
+                        providerPaymentRequest.RequestId, reply?.ResponseCode, result.Outcome, reply?.Message);
+
+                return result;
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
             {
                 _logger.LogWarning(ex, "CoralPay payment {RequestId} could not be confirmed",
                     providerPaymentRequest.RequestId);
-                return Unknown("Could not confirm the payment with CoralPay.");
+                return Unknown(NotConfirmedMessage);
             }
         }
 
@@ -117,7 +129,7 @@ namespace TatumBank.Infrastructure.Providers.CoralPay
         {
             if (reply == null)
             {
-                return Unknown("CoralPay sent an empty reply.");
+                return Unknown(NotConfirmedMessage);
             }
 
             return new ProviderPaymentResult
@@ -129,8 +141,6 @@ namespace TatumBank.Infrastructure.Providers.CoralPay
                                   ?? reply.Message
             };
         }
-
-        // Shortcut for a "we can't tell what happened" result (timeout, connection error, bad or empty reply).
         private static ProviderPaymentResult Unknown(string message) => new()
         {
             Outcome = ProviderOutcome.Unknown,
@@ -138,28 +148,29 @@ namespace TatumBank.Infrastructure.Providers.CoralPay
         };
 
         public async Task<ProviderPaymentResult> CheckStatusAsync(string requestId)
-{
-    var path = $"transactions/paymentlookup?referenceOrTransactionId={Uri.EscapeDataString(requestId)}";
-
-    try
-    {
-        var response = await _httpClient.GetAsync(path);
-
-        if (!response.IsSuccessStatusCode)
         {
-            _logger.LogWarning("CoralPay lookup {RequestId} returned HTTP {Status}",
-                requestId, (int)response.StatusCode);
-            return Unknown("CoralPay did not respond properly.");
-        }
+            var path = $"transactions/paymentlookup?referenceOrTransactionId={Uri.EscapeDataString(requestId)}";
 
-        var reply = await response.Content.ReadFromJsonAsync<CoralPayResponseDto<CoralPayPaymentDetailsDto>>();
-        return ToResult(reply);
-    }
-    catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
-    {
-        _logger.LogWarning(ex, "CoralPay lookup {RequestId} could not be completed", requestId);
-        return Unknown("Could not check the payment with CoralPay.");
-    }
-}
+            try
+            {
+                var response = await _httpClient.GetAsync(path);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    var errorBody = await response.Content.ReadAsStringAsync();
+                    _logger.LogWarning("CoralPay lookup {RequestId} returned HTTP {Status}: {Body}",
+                        requestId, (int)response.StatusCode, errorBody);
+                    return Unknown("CoralPay did not respond properly.");
+                }
+
+                var reply = await response.Content.ReadFromJsonAsync<CoralPayResponseDto<CoralPayPaymentDetailsDto>>();
+                return ToResult(reply);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+            {
+                _logger.LogWarning(ex, "CoralPay lookup {RequestId} could not be completed", requestId);
+                return Unknown("Could not check the payment with CoralPay.");
+            }
+        }
     }
 }
