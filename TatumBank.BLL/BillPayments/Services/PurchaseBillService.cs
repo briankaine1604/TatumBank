@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.Logging;
 using TatumBank.BLL.Accounts.Interface;
 using TatumBank.BLL.Accounts.Models;
 using TatumBank.BLL.BillPayments.DTOs;
@@ -19,7 +20,7 @@ namespace TatumBank.BLL.BillPayments.Services
         private readonly IBillProviderFactory _providerFactory;
         private readonly ILedger _ledger;
         private readonly IUnitOfWork _unitOfWork;
-
+        private readonly ILogger<PurchaseBillService> _logger;
         private readonly HybridCache _cache;
 
         public PurchaseBillService(
@@ -28,6 +29,7 @@ namespace TatumBank.BLL.BillPayments.Services
             IBillProviderFactory providerFactory,
             ILedger ledger,
             IUnitOfWork unitOfWork,
+            ILogger<PurchaseBillService> logger,
             HybridCache cache)
         {
             _accountRepository = accountRepository;
@@ -35,6 +37,7 @@ namespace TatumBank.BLL.BillPayments.Services
             _providerFactory = providerFactory;
             _ledger = ledger;
             _unitOfWork = unitOfWork;
+            _logger = logger;
             _cache = cache;
         }
 
@@ -67,34 +70,6 @@ namespace TatumBank.BLL.BillPayments.Services
 
         public async Task<PurchaseBillResult> DataPurchaseAsync(Guid customerId, DataPurchaseRequestDto request)
         {
-            var account = _accountRepository.GetByCustomerIdAsync(customerId).Result;
-
-            if (account == null)
-            {
-                return new PurchaseBillResult { Outcome = BuyBillOutcome.AccountNotFound };
-            }
-
-            if (account.Status != AccountStatus.Active)
-            {
-                return new PurchaseBillResult { Outcome = BuyBillOutcome.AccountFrozen };
-            }
-
-            var providerTask = _providerFactory.GetActiveProviderAsync(BillType.Data);
-
-            var plans =  providerTask.Result.ListDataPlansAsync(request.Network).Result;
-
-            var plan = plans.FirstOrDefault(p => p.Code == request.DataPlanCode);
-
-            if (plan == null)
-            {
-                return new PurchaseBillResult { Outcome = BuyBillOutcome.InvalidDataPlan };
-            }
-
-            return await ExecutePurchaseAsync(account, providerTask.Result, BillType.Data, request.Network, request.PhoneNumber, plan.Price, request.DataPlanCode, request.ClientReference);
-        }
-
-        public async Task<PurchaseBillResult> BuyAsync(Guid customerId, PurchaseBillRequestDto request)
-        {
             var account = await _accountRepository.GetByCustomerIdAsync(customerId);
 
             if (account == null)
@@ -106,154 +81,182 @@ namespace TatumBank.BLL.BillPayments.Services
             {
                 return new PurchaseBillResult { Outcome = BuyBillOutcome.AccountFrozen };
             }
-            if (account.Status != AccountStatus.Active)
+
+            var provider = await _providerFactory.GetActiveProviderAsync(BillType.Data);
+
+            var plans = await provider.ListDataPlansAsync(request.Network);
+
+            var plan = plans.FirstOrDefault(p => p.Code == request.DataPlanCode);
+
+            if (plan == null)
             {
-                return new PurchaseBillResult { Outcome = BuyBillOutcome.AccountFrozen };
+                return new PurchaseBillResult { Outcome = BuyBillOutcome.InvalidDataPlan };
             }
 
-            // Validate bill type
-            if (!Enum.IsDefined(typeof(BillType), request.BillType))
-            {
-                return new PurchaseBillResult
-                {
-                    Outcome = BuyBillOutcome.InvalidBillType
-                };
-            }
-            if (!Enum.IsDefined(typeof(Network), request.Network))
-            {
-                return new PurchaseBillResult
-                {
-                    Outcome = BuyBillOutcome.InvalidNetwork
-                };
-            }
+            return await ExecutePurchaseAsync(account, provider, BillType.Data, request.Network, request.PhoneNumber, plan.Price, request.DataPlanCode, request.ClientReference);
+        }
 
-            var provider = await _providerFactory.GetActiveProviderAsync(request.BillType);
+    //    public async Task<PurchaseBillResult> BuyAsync(Guid customerId, PurchaseBillRequestDto request)
+    //    {
+    //        var account = await _accountRepository.GetByCustomerIdAsync(customerId);
 
-            var amount = request.Amount;
+    //        if (account == null)
+    //        {
+    //            return new PurchaseBillResult { Outcome = BuyBillOutcome.AccountNotFound };
+    //        }
 
-            if (request.BillType == BillType.Data)
-            {
-                var plans = await provider.ListDataPlansAsync(request.Network);
-                var plan = plans.FirstOrDefault(p => p.Code == request.DataPlanCode);
+    //        if (account.Status != AccountStatus.Active)
+    //        {
+    //            return new PurchaseBillResult { Outcome = BuyBillOutcome.AccountFrozen };
+    //        }
+    //        if (account.Status != AccountStatus.Active)
+    //        {
+    //            return new PurchaseBillResult { Outcome = BuyBillOutcome.AccountFrozen };
+    //        }
 
-                if (plan == null)
-                {
-                    return new PurchaseBillResult { Outcome = BuyBillOutcome.InvalidDataPlan };
-                }
+    //        // Validate bill type
+    //        if (!Enum.IsDefined(typeof(BillType), request.BillType))
+    //        {
+    //            return new PurchaseBillResult
+    //            {
+    //                Outcome = BuyBillOutcome.InvalidBillType
+    //            };
+    //        }
+    //        if (!Enum.IsDefined(typeof(Network), request.Network))
+    //        {
+    //            return new PurchaseBillResult
+    //            {
+    //                Outcome = BuyBillOutcome.InvalidNetwork
+    //            };
+    //        }
 
-                amount = plan.Price;
-            }
+    //        var provider = await _providerFactory.GetActiveProviderAsync(request.BillType);
 
-            if (await _billPaymentRepository.GetByClientReferenceAsync(request.ClientReference, account.Id) != null)
-            {
-                return new PurchaseBillResult { Outcome = BuyBillOutcome.DuplicateReference };
-            }
+    //        var amount = request.Amount;
 
-            var payment = new BillPayment
-            {
-                AccountId = account.Id,
-                BillType = request.BillType,
-                Provider = provider.Provider,
-                Network = request.Network,
-                PhoneNumber = request.PhoneNumber,
-                DataPlanCode = request.DataPlanCode,
-                Amount = amount,
-                Status = BillPaymentStatus.Pending,
-                RequestId = VtpassRequestId.New(),
-                ClientReference = request.ClientReference
-            };
+    //        if (request.BillType == BillType.Data)
+    //        {
+    //            var plans = await provider.ListDataPlansAsync(request.Network);
+    //            var plan = plans.FirstOrDefault(p => p.Code == request.DataPlanCode);
 
-            _unitOfWork.Begin();
+    //            if (plan == null)
+    //            {
+    //                return new PurchaseBillResult { Outcome = BuyBillOutcome.InvalidDataPlan };
+    //            }
 
-            try
-            {
-                await _billPaymentRepository.AddAsync(payment);
+    //            amount = plan.Price;
+    //        }
 
-                var debit = await _ledger.CollectBillPaymentAsync(
-    account.Id, payment.Provider, amount, $"BILL-{payment.RequestId}",
-    $"{payment.BillType} {payment.Network} {payment.PhoneNumber}",
-    payment.Id);
+    //        if (await _billPaymentRepository.GetByClientReferenceAsync(request.ClientReference, account.Id) != null)
+    //        {
+    //            return new PurchaseBillResult { Outcome = BuyBillOutcome.DuplicateReference };
+    //        }
 
-                if (!debit.IsSuccess)
-                {
-                    _unitOfWork.Rollback();
-                    return new PurchaseBillResult { Outcome = DebitOutcome(debit.Status) };
-                }
+    //        var payment = new BillPayment
+    //        {
+    //            AccountId = account.Id,
+    //            BillType = request.BillType,
+    //            Provider = provider.Provider,
+    //            Network = request.Network,
+    //            PhoneNumber = request.PhoneNumber,
+    //            DataPlanCode = request.DataPlanCode,
+    //            Amount = amount,
+    //            Status = BillPaymentStatus.Pending,
+    //            RequestId = VtpassRequestId.New(),
+    //            ClientReference = request.ClientReference
+    //        };
 
-                _unitOfWork.Commit();
-            }
-            catch
-            {
-                _unitOfWork.Rollback();
-                throw;
-            }
+    //        _unitOfWork.Begin();
+
+    //        try
+    //        {
+    //            await _billPaymentRepository.AddAsync(payment);
+
+    //            var debit = await _ledger.CollectBillPaymentAsync(
+    //account.Id, payment.Provider, amount, $"BILL-{payment.RequestId}",
+    //$"{payment.BillType} {payment.Network} {payment.PhoneNumber}",
+    //payment.Id);
+
+    //            if (!debit.IsSuccess)
+    //            {
+    //                _unitOfWork.Rollback();
+    //                return new PurchaseBillResult { Outcome = DebitOutcome(debit.Status) };
+    //            }
+
+    //            _unitOfWork.Commit();
+    //        }
+    //        catch
+    //        {
+    //            _unitOfWork.Rollback();
+    //            throw;
+    //        }
 
            
 
-            ProviderPaymentResult result;
-            try
-            {
-                 result = await provider.BuyAsync(new ProviderPaymentRequest
-                {
-                    RequestId = payment.RequestId,
-                    Amount = amount,
-                    BillType = payment.BillType,
-                    Network = payment.Network,
-                    PhoneNumber = payment.PhoneNumber,
-                    DataPlanCode = payment.DataPlanCode
-                });
-            }
-            catch (Exception ex)
-            {
-                result = new ProviderPaymentResult
-                {
-                    Outcome = ProviderOutcome.Unknown,
-                    ProviderMessage = $"Provider call failed: {ex.Message}"
-                };
-            }
+    //        ProviderPaymentResult result;
+    //        try
+    //        {
+    //             result = await provider.BuyAsync(new ProviderPaymentRequest
+    //            {
+    //                RequestId = payment.RequestId,
+    //                Amount = amount,
+    //                BillType = payment.BillType,
+    //                Network = payment.Network,
+    //                PhoneNumber = payment.PhoneNumber,
+    //                DataPlanCode = payment.DataPlanCode
+    //            });
+    //        }
+    //        catch (Exception ex)
+    //        {
+    //            result = new ProviderPaymentResult
+    //            {
+    //                Outcome = ProviderOutcome.Unknown,
+    //                ProviderMessage = $"Provider call failed: {ex.Message}"
+    //            };
+    //        }
 
-            payment.Status = result.Outcome switch
-            {
-                ProviderOutcome.Success => BillPaymentStatus.Success,
-                ProviderOutcome.Pending => BillPaymentStatus.Pending,
-                ProviderOutcome.Failed => BillPaymentStatus.Failed,
-                _ => BillPaymentStatus.Unknown
-            };
+    //        payment.Status = result.Outcome switch
+    //        {
+    //            ProviderOutcome.Success => BillPaymentStatus.Success,
+    //            ProviderOutcome.Pending => BillPaymentStatus.Pending,
+    //            ProviderOutcome.Failed => BillPaymentStatus.Failed,
+    //            _ => BillPaymentStatus.Unknown
+    //        };
 
-            payment.ProviderReference = result.ProviderReference;
-            payment.ProviderMessage = result.ProviderMessage;
+    //        payment.ProviderReference = result.ProviderReference;
+    //        payment.ProviderMessage = result.ProviderMessage;
 
-            _unitOfWork.Begin();
+    //        _unitOfWork.Begin();
 
-            try
-            {
-                await _billPaymentRepository.UpdateAsync(payment);
+    //        try
+    //        {
+    //            await _billPaymentRepository.UpdateAsync(payment);
 
-                if (payment.Status == BillPaymentStatus.Failed)
-                {
-                    var refund = await _ledger.RefundBillPaymentAsync(
-    account.Id, payment.Provider, amount, $"BILL-{payment.RequestId}-R",
-    "Reversal of failed bill payment",
-    payment.Id);
+    //            if (payment.Status == BillPaymentStatus.Failed)
+    //            {
+    //                var refund = await _ledger.RefundBillPaymentAsync(
+    //account.Id, payment.Provider, amount, $"BILL-{payment.RequestId}-R",
+    //"Reversal of failed bill payment",
+    //payment.Id);
 
-                    if (!refund.IsSuccess)
-                        throw new InvalidOperationException($"Refund failed for payment {payment.Id}: {refund.Status}");
-                }
+    //                if (!refund.IsSuccess)
+    //                    throw new InvalidOperationException($"Refund failed for payment {payment.Id}: {refund.Status}");
+    //            }
 
-                _unitOfWork.Commit();
-            }
-            catch
-            {
-                _unitOfWork.Rollback();
-                throw;
-            }
+    //            _unitOfWork.Commit();
+    //        }
+    //        catch
+    //        {
+    //            _unitOfWork.Rollback();
+    //            throw;
+    //        }
 
-            return new PurchaseBillResult
-            {
-                Outcome = OutcomeFor(payment.Status),
-                Payment = ToDto(payment)
-            };
-        }
+    //        return new PurchaseBillResult
+    //        {
+    //            Outcome = OutcomeFor(payment.Status),
+    //            Payment = ToDto(payment)
+    //        };
+    //    }
 
         private static BuyBillOutcome OutcomeFor(BillPaymentStatus status) => status switch
         {
@@ -391,10 +394,10 @@ namespace TatumBank.BLL.BillPayments.Services
             try
             {
                 await _billPaymentRepository.AddAsync(payment);
-                var debit = await _ledger.DebitAsync(
-                    account.Id, amount, TransactionCategory.BillPayment, $"BILL-{payment.RequestId}",
-                    description: $"{payment.BillType} {payment.Network} {payment.PhoneNumber}",
-                    billPaymentId: payment.Id);
+                var debit = await _ledger.CollectBillPaymentAsync(
+    account.Id, payment.Provider, amount, $"BILL-{payment.RequestId}",
+    $"{payment.BillType} {payment.Network} {payment.PhoneNumber}",
+    payment.Id);
 
                 if (!debit.IsSuccess)
                 {
@@ -425,10 +428,13 @@ namespace TatumBank.BLL.BillPayments.Services
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Provider {Provider} crashed while buying for payment {RequestId}",
+                    payment.Provider, payment.RequestId);
+
                 result = new ProviderPaymentResult
                 {
                     Outcome = ProviderOutcome.Unknown,
-                    ProviderMessage = $"Provider call failed: {ex.Message}"
+                    ProviderMessage = "We couldn't confirm your purchase yet. We'll check and update you shortly."
                 };
             }
 
@@ -451,10 +457,10 @@ namespace TatumBank.BLL.BillPayments.Services
 
                 if (payment.Status == BillPaymentStatus.Failed)
                 {
-                    var refund = await _ledger.CreditAsync(
-                        account.Id, amount, TransactionCategory.Refund, $"BILL-{payment.RequestId}-R",
-                        description: "Reversal of failed bill payment",
-                        billPaymentId: payment.Id);
+                    var refund = await _ledger.RefundBillPaymentAsync(
+    account.Id, payment.Provider, amount, $"BILL-{payment.RequestId}-R",
+    "Reversal of failed bill payment",
+    payment.Id);
 
                     if (!refund.IsSuccess)
                         throw new InvalidOperationException($"Refund failed for payment {payment.Id}: {refund.Status}");
