@@ -49,6 +49,16 @@ namespace TatumBank.BLL.Transactions.Service
             };
         }
 
+        public async Task<Account> MyAcountAsync(Guid customerId)
+        {
+            var account = await _accountRepository.GetByCustomerIdAsync(customerId);
+            if (account == null)
+            {
+                throw new Exception("Account not found.");
+            }
+            return account;
+        }
+
         public Task<TransactionResult> WithdrawAsync(Guid customerId, TransactionRequestDto request)
         {
             return ProcessAsync(customerId, request, TransactionCategory.Withdrawal);

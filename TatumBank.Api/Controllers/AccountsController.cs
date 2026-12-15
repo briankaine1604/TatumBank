@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using TatumBank.BLL.Common;
 using TatumBank.BLL.Transactions.DTOs;
 using TatumBank.BLL.Transactions.Models;
 using TatumBank.BLL.Transactions.Service;
@@ -11,11 +12,11 @@ namespace TatumBank.Api.Controllers
     [Route("api/[controller]")]
     [ApiController]
     [Authorize]
-    public class TransactionsController : ControllerBase
+    public class AccountsController : ControllerBase
     {
         private readonly ITransactionService _transactionService;
 
-        public TransactionsController(ITransactionService transactionService)
+        public AccountsController(ITransactionService transactionService)
         {
             _transactionService = transactionService;
         }
@@ -56,6 +57,25 @@ namespace TatumBank.Api.Controllers
                 TransactionOutcome.AccountNotFound => NotFound(new { message = "Your account was not found." }),
                 _ => StatusCode(500)
             };
+        }
+
+        [HttpGet("Me")]
+        public async Task<IActionResult> MyAccount ()
+        {
+            var value = User.FindFirstValue("Sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if(!Guid.TryParse(value, out var customerId))
+            {
+                return NotFound(new { message = "Invalid customer ID." });
+            }
+
+            var account = await _transactionService.MyAcountAsync(customerId);
+            return Ok(new
+            {
+                AccountNumber = account.AccountNumber,
+                Balance = account.Balance,
+                Status = account.Status,
+                CreatedAt = TimeHelper.ToLagos(account.CreatedAt)
+            });
         }
 
 

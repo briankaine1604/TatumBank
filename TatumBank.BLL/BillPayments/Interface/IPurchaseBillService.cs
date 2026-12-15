@@ -7,7 +7,10 @@ namespace TatumBank.BLL.BillPayments.Interface
 {
     public interface IPurchaseBillService
     {
-        Task<PurchaseBillResult> BuyAsync(Guid customerId, PurchaseBillRequestDto request);
+        //Task<PurchaseBillResult> BuyAsync(AirtimePurchaseRequestDto request);
+        Task<PurchaseBillResult> AirtimePurchaseAsync(Guid customerId, AirtimePurchaseRequestDto request);
+
+        Task<PurchaseBillResult> DataPurchaseAsync(Guid customerId, DataPurchaseRequestDto request);
 
         Task<PurchaseBillResult> CheckStatusAsync(string requestId);
 
