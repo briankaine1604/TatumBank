@@ -28,5 +28,21 @@ namespace TatumBank.BLL.Common.Interface
             Guid? transferId = null,
             Guid? billPaymentId = null
          );
+        Task<AccountMovementOutcome> CollectBillPaymentAsync(
+            Guid customerAccountId,
+            BillProvider provider,
+            decimal amount,
+            string reference,
+            string? description,
+            Guid billPaymentId
+        );
+        Task<AccountMovementOutcome> RefundBillPaymentAsync(
+            Guid customerAccountId,
+            BillProvider provider,
+            decimal amount,
+            string reference,
+            string? description,
+            Guid billPaymentId
+        );
     }
 }

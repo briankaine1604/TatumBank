@@ -64,7 +64,6 @@ namespace TatumBank.Infrastructure.Providers.CoralPay
 
         public async Task<ProviderPaymentResult> BuyAsync(ProviderPaymentRequest providerPaymentRequest)
         {
-            ArgumentNullException.ThrowIfNull(providerPaymentRequest);
 
             // 1. Pick the package slug: fixed slug for airtime, the chosen plan for data
             var packageSlug = providerPaymentRequest.BillType == BillType.Airtime
