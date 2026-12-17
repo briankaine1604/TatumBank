@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Text;
+using TatumBank.BLL.Accounts;
 using TatumBank.BLL.Accounts.Interface;
 using TatumBank.BLL.Accounts.Services;
 using TatumBank.BLL.Admins.Interface;
@@ -75,6 +76,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IProviderSettingsService, ProviderSettingsService>();
         services.AddScoped<IPurchaseBillService, PurchaseBillService>();
         services.AddScoped<IAdminAccountService, AdminAccountService>();
+        services.AddScoped<ITransactionHistoryService, TransactionHistoryService>();
 
         // Factory
         services.AddScoped<IBillProviderFactory, BillProviderFactory>();
