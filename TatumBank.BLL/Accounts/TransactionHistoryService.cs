@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using TatumBank.BLL.Accounts.DTOs;
 using TatumBank.BLL.Accounts.Interface;
+using TatumBank.BLL.Common;
 using TatumBank.BLL.Transactions.Interface;
 using TatumBank.Domain.Entities;
 using TatumBank.Domain.Enums;
@@ -52,7 +53,7 @@ namespace TatumBank.BLL.Accounts
             BalanceAfter = t.BalanceAfter,
             Reference = t.Reference,
             Description = t.Description,
-            CreatedAt = t.CreatedAt,
+            CreatedAt = TimeHelper.ToLagos(t.CreatedAt),
         };
 
         public async Task<IReadOnlyList<TransactionResponseDto>> GetCustomerHistoryAsync(Guid customerId, int page, int pageSize)
