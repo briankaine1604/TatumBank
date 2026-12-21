@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using TatumBank.BLL.Accounts.DTOs;
 using TatumBank.BLL.Accounts.Interface;
+using TatumBank.BLL.Accounts.Models;
 using TatumBank.BLL.Common;
 using TatumBank.BLL.Transactions.Interface;
 using TatumBank.Domain.Entities;
@@ -23,25 +24,27 @@ namespace TatumBank.BLL.Accounts
             _accounts = accounts;
         }
 
-        public async Task<TransactionResponseDto?> GetByIdAsync(Guid transactionId)
+        public async Task<Result<TransactionResponseDto>> GetByIdAsync(Guid transactionId)
         {
             var transaction = await _transactions.GetByIdAsync(transactionId);
-            return transaction is null ? null : ToResponse(transaction);
+            return transaction is null
+                ? TransactionErrors.TransactionNotFound
+                : Result<TransactionResponseDto>.Ok(ToResponse(transaction));
         }
 
-        public async Task<IReadOnlyList<TransactionResponseDto>?> GetAccountHistoryAsync(
+        public async Task<Result<IReadOnlyList<TransactionResponseDto>>> GetAccountHistoryAsync(
             Guid accountId, Guid requesterCustomerId, bool isAdmin, int page, int pageSize)
         {
             var ownerId = await _accounts.GetCustomerIdAsync(accountId);
 
             if (ownerId is null || (!isAdmin && ownerId != requesterCustomerId))
-                return null;
+                return TransactionErrors.AccountNotFound;
 
             page = Math.Max(page, 1);
             pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
 
             var list = await _transactions.GetByAccountIdAsync(accountId, page, pageSize);
-            return list.Select(ToResponse).ToList();
+            return Result<IReadOnlyList<TransactionResponseDto>>.Ok(list.Select(ToResponse).ToList());
         }
 
         private static TransactionResponseDto ToResponse(Transaction t) => new TransactionResponseDto
@@ -56,13 +59,13 @@ namespace TatumBank.BLL.Accounts
             CreatedAt = TimeHelper.ToLagos(t.CreatedAt),
         };
 
-        public async Task<IReadOnlyList<TransactionResponseDto>> GetCustomerHistoryAsync(Guid customerId, int page, int pageSize)
+        public async Task<Result<IReadOnlyList<TransactionResponseDto>>> GetCustomerHistoryAsync(Guid customerId, int page, int pageSize)
         {
             page = Math.Max(page, 1);
             pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
 
             var list = await _transactions.GetByCustomerIdAsync(customerId, page, pageSize);
-            return list.Select(ToResponse).ToList();
+            return Result<IReadOnlyList<TransactionResponseDto>>.Ok(list.Select(ToResponse).ToList());
         }
     }
 }

@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using TatumBank.BLL.Accounts.Interface;
+using TatumBank.Api.Extensions;
 
 namespace TatumBank.Api.Controllers
 {
@@ -25,7 +26,7 @@ namespace TatumBank.Api.Controllers
                 return Unauthorized();
 
             var result = await _historyService.GetCustomerHistoryAsync(customerId, page, pageSize);
-            return Ok(result);
+            return result.ToActionResult();
         }
     }
 }

@@ -5,8 +5,8 @@ namespace TatumBank.BLL.BillPayments.Models;
 public static class BillErrors
 {
     public static readonly Error AccountNotFound = new(ResultKind.NotFound, "AccountNotFound", "Your account was not found.");
-    public static readonly Error AccountFrozen = new(ResultKind.Validation, "AccountFrozen", "Your account is frozen.");
-    public static readonly Error InsufficientFunds = new(ResultKind.Validation, "InsufficientFunds", "Insufficient funds.");
+    public static readonly Error AccountFrozen = new(ResultKind.Forbidden, "AccountFrozen", "Your account is frozen.");
+    public static readonly Error InsufficientFunds = new(ResultKind.Unprocessable, "InsufficientFunds", "Insufficient funds.");
     public static readonly Error InvalidDataPlan = new(ResultKind.Validation, "InvalidDataPlan", "Invalid data plan code.");
     public static readonly Error InvalidNetwork = new(ResultKind.Validation, "InvalidNetwork", "Invalid network selected.");
     public static readonly Error DuplicateReference = new(ResultKind.Conflict, "DuplicateReference", "Duplicate reference detected.");
