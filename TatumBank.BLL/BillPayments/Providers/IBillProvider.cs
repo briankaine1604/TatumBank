@@ -7,7 +7,6 @@ namespace TatumBank.BLL.BillPayments.Providers
         Task<ProviderPaymentResult> BuyAsync(ProviderPaymentRequest providerPaymentRequest);
         Task<ProviderPaymentResult> CheckStatusAsync(string requestId);
         Task<List<DataPlanDto>> ListDataPlansAsync(Network network);
-
         BillProvider Provider { get; }
     }
 }

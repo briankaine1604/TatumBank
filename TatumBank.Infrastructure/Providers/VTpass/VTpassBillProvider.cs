@@ -129,27 +129,16 @@ namespace TatumBank.Infrastructure.Providers.VTpass
 
         private static ProviderOutcome MapOutcome(string? code, string? status) => code switch
         {
-            // 000 means "processed" - the transaction status says what happened
             "000" => status?.ToLowerInvariant() switch
             {
                 "delivered" => ProviderOutcome.Success,
                 "pending" or "initiated" => ProviderOutcome.Pending,
                 _ => ProviderOutcome.Unknown
             },
-
-            // provider is still working on it
             "099" or "089" => ProviderOutcome.Pending,
-
-            // definite no: nothing was delivered, or it went back to the wallet
             "016" or "091" or "040" => ProviderOutcome.Failed,
-
-            // requery only: VTpass never saw this request id, so nothing was bought
             "015" => ProviderOutcome.Failed,
-
-            // credentials or request id are wrong: every future call fails the same way
             "085" or "087" => throw new InvalidOperationException($"VTpass rejected our request setup (code {code})."),
-
-            // anything else: we cannot tell, so requery
             _ => ProviderOutcome.Unknown
         };
 

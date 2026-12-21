@@ -1,12 +1,24 @@
 using Dapper;
 using TatumBank.Api.Extensions;
 using TatumBank.Api.Workers;
+using TatumBank.BLL.Common;
 using TatumBank.Infrastructure.Database;
 
 var builder = WebApplication.CreateBuilder(args);
 SqlMapper.AddTypeHandler(new UtcDateTimeHandler());
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(o =>
+    {
+        o.InvalidModelStateResponseFactory = ctx =>
+        {
+            var message = string.Join(" ", ctx.ModelState.Values
+                .SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+            return Result<object>
+                .Fail(new Error(ResultKind.Validation, "ValidationFailed", message))
+                .ToActionResult();
+        };
+    });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddHybridCache();
 
@@ -23,6 +35,13 @@ builder.Services
 builder.Services.AddHostedService<BillPaymentRecheckWorker>();
 
 var app = builder.Build();
+
+app.UseExceptionHandler(a => a.Run(async ctx =>
+{
+    ctx.Response.StatusCode = 500;
+    await ctx.Response.WriteAsJsonAsync(Result<object>
+        .Fail(new Error(ResultKind.Failure, "ServerError", "An unexpected error occurred.")));
+}));
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

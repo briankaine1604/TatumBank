@@ -12,7 +12,8 @@ namespace TatumBank.Api.Extensions
         }
         public static Guid? GetCustomerId(this ClaimsPrincipal user)
         {
-            var idText = user.FindFirst(SubjectClaim)?.Value;
+            var idText = user.FindFirst(SubjectClaim)?.Value
+                      ?? user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             return Guid.TryParse(idText, out var id) ? id : null;
         }
     }
