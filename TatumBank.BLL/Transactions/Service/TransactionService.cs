@@ -19,7 +19,7 @@ namespace TatumBank.BLL.Transactions.Service
             page = Math.Max(page, 1);
             pageSize = Math.Clamp(pageSize, 1, 100);
 
-            var list = await _transactionRepository.GetByCustomerAsync(customerId, page, pageSize);
+            var list = await _transactionRepository.GetByCustomerIdAsync(customerId, page, pageSize);
             return list.Select(ToHistoryDto).ToList();
         }
 
