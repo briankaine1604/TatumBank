@@ -42,63 +42,65 @@ namespace TatumBank.BLL.Transactions.Service
             _accountRepository = accountRepository;
             _unitOfWork = unitOfWork;
         }
-        public Task<TransactionResult> DepositAsync(Guid customerId, TransactionRequestDto request)
+        public Task<Result<TransactionResponseDto>> DepositAsync(Guid customerId, TransactionRequestDto request)
         {
             return ProcessAsync(customerId, request, TransactionCategory.Deposit);
         }
 
-        public async Task<BalanceResult> GetBalanceAsync(Guid customerId)
+        public async Task<Result<BalanceResponseDto>> GetBalanceAsync(Guid customerId)
         {
             var account = await _accountRepository.GetByCustomerIdAsync(customerId);
             if (account == null)
             {
-                return new BalanceResult { Outcome = TransactionOutcome.AccountNotFound };
+                return TransactionErrors.AccountNotFound;
             }
 
-            return new BalanceResult 
-            { 
-                Outcome = TransactionOutcome.Success, 
-                Response = new BalanceResponseDto 
-                { 
-                    AccountNumber = account.AccountNumber, 
-                    Balance = account.Balance, 
-                    Status = account.Status 
-                } 
-            };
+            return Result<BalanceResponseDto>.Ok(new BalanceResponseDto
+            {
+                AccountNumber = account.AccountNumber,
+                Balance = account.Balance,
+                Status = account.Status
+            });
         }
 
-        public async Task<Account> MyAcountAsync(Guid customerId)
+        public async Task<Result<MyAccountResponseDto>> MyAcountAsync(Guid customerId)
         {
             var account = await _accountRepository.GetByCustomerIdAsync(customerId);
             if (account == null)
             {
-                throw new Exception("Account not found.");
+                return TransactionErrors.AccountNotFound;
             }
-            return account;
+            return Result<MyAccountResponseDto>.Ok(new MyAccountResponseDto
+            {
+                AccountNumber = account.AccountNumber,
+                Balance = account.Balance,
+                Status = account.Status,
+                CreatedAt = TimeHelper.ToLagos(account.CreatedAt)
+            });
         }
 
-        public Task<TransactionResult> WithdrawAsync(Guid customerId, TransactionRequestDto request)
+        public Task<Result<TransactionResponseDto>> WithdrawAsync(Guid customerId, TransactionRequestDto request)
         {
             return ProcessAsync(customerId, request, TransactionCategory.Withdrawal);
         }
 
-        private async Task<TransactionResult> ProcessAsync(Guid customerId, TransactionRequestDto request, TransactionCategory category)
+        private async Task<Result<TransactionResponseDto>> ProcessAsync(Guid customerId, TransactionRequestDto request, TransactionCategory category)
         {
             var isDeposit = category == TransactionCategory.Deposit;
 
             if(request.Amount <= 0 || decimal.Round(request.Amount, 2) != request.Amount)
-                return new TransactionResult { Outcome = TransactionOutcome.InvalidAmount };
+                return TransactionErrors.InvalidAmount;
 
             var account = await _accountRepository.GetByCustomerIdAsync(customerId);
 
             if (account == null)
-                return new TransactionResult { Outcome = TransactionOutcome.AccountNotFound };
+                return TransactionErrors.AccountNotFound;
 
             if (isDeposit ? account.Status == AccountStatus.Closed : account.Status != AccountStatus.Active)
-                return new TransactionResult { Outcome = TransactionOutcome.AccountInactive };
+                return TransactionErrors.AccountInactive;
 
             if (!isDeposit && account.Balance < request.Amount)
-                return new TransactionResult { Outcome = TransactionOutcome.InsufficientFunds };
+                return TransactionErrors.InsufficientFunds;
 
             var transaction = new Transaction
             {
@@ -121,7 +123,7 @@ namespace TatumBank.BLL.Transactions.Service
                 if (balance == null)
                 {
                     _unitOfWork.Rollback();
-                    return new TransactionResult { Outcome = isDeposit ? TransactionOutcome.AccountInactive : TransactionOutcome.InsufficientFunds };
+                    return isDeposit ? TransactionErrors.AccountInactive : TransactionErrors.InsufficientFunds;
                 }
 
                 transaction.BalanceAfter = balance.Value;
@@ -136,20 +138,16 @@ namespace TatumBank.BLL.Transactions.Service
             }
 
 
-            return new TransactionResult
+            return Result<TransactionResponseDto>.Created(new TransactionResponseDto
             {
-                Outcome = TransactionOutcome.Success,
-                Response = new TransactionResponseDto
-                {
-                    Reference = transaction.Reference,
-                    AccountNumber = account.AccountNumber,
-                    Category = transaction.Category,
-                    Amount = transaction.Amount,
-                    BalanceAfter = transaction.BalanceAfter,
-                    Description = transaction.Description ?? string.Empty,
-                    CreatedAt = TimeHelper.ToLagos(transaction.CreatedAt)
-                }
-            };
+                Reference = transaction.Reference,
+                AccountNumber = account.AccountNumber,
+                Category = transaction.Category,
+                Amount = transaction.Amount,
+                BalanceAfter = transaction.BalanceAfter,
+                Description = transaction.Description ?? string.Empty,
+                CreatedAt = TimeHelper.ToLagos(transaction.CreatedAt)
+            }, isDeposit ? "Deposit successful." : "Withdrawal successful.");
         }
     }
 }

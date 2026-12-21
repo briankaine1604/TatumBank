@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TatumBank.BLL.Accounts.Interface;
+using TatumBank.Api.Extensions;
 
 namespace TatumBank.Api.Controllers
 {
@@ -19,11 +20,8 @@ namespace TatumBank.Api.Controllers
         [HttpGet("{id:guid}")]
         public async Task<IActionResult> GetTransaction(Guid id)
         {
-            var transaction = await _historyService.GetByIdAsync(id);
-
-            return transaction == null
-                ? NotFound(new { message = "Transaction not found." })
-                : Ok(transaction);
+            var result = await _historyService.GetByIdAsync(id);
+            return result.ToActionResult();
         }
 
         [HttpGet("user/{userId:guid}")]
@@ -31,7 +29,7 @@ namespace TatumBank.Api.Controllers
             Guid userId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {
             var result = await _historyService.GetCustomerHistoryAsync(userId, page, pageSize);
-            return Ok(result);
+            return result.ToActionResult();
         }
     }
 }

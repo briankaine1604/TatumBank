@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using TatumBank.Api.Extensions;
 using TatumBank.BLL.Common;
 using TatumBank.BLL.Transactions.DTOs;
 using TatumBank.BLL.Transactions.Models;
@@ -29,7 +30,7 @@ namespace TatumBank.Api.Controllers
                 return Unauthorized();
             var result = await _transactionService.DepositAsync(customerId, request);
 
-            return ToResponse(result);
+            return result.ToActionResult();
         }
 
         [HttpPost("withdraw")]
@@ -41,7 +42,7 @@ namespace TatumBank.Api.Controllers
 
             var result = await _transactionService.WithdrawAsync(customerId, request);
 
-            return ToResponse(result);
+            return result.ToActionResult();
         }
 
         [HttpGet("balance")]
@@ -51,12 +52,7 @@ namespace TatumBank.Api.Controllers
             if (!Guid.TryParse(value, out var customerId))
                 return Unauthorized();
             var result = await _transactionService.GetBalanceAsync(customerId);
-            return result.Outcome switch
-            {
-                TransactionOutcome.Success => Ok(result.Response),
-                TransactionOutcome.AccountNotFound => NotFound(new { message = "Your account was not found." }),
-                _ => StatusCode(500)
-            };
+            return result.ToActionResult();
         }
 
         [HttpGet("Me")]
@@ -68,26 +64,9 @@ namespace TatumBank.Api.Controllers
                 return NotFound(new { message = "Invalid customer ID." });
             }
 
-            var account = await _transactionService.MyAcountAsync(customerId);
-            return Ok(new
-            {
-                AccountNumber = account.AccountNumber,
-                Balance = account.Balance,
-                Status = account.Status,
-                CreatedAt = TimeHelper.ToLagos(account.CreatedAt)
-            });
+            var result = await _transactionService.MyAcountAsync(customerId);
+            return result.ToActionResult();
         }
 
-
-
-        private IActionResult ToResponse(TransactionResult result) => result.Outcome switch
-        {
-            TransactionOutcome.Success => StatusCode(201, result.Response),
-            TransactionOutcome.InvalidAmount => BadRequest(new { message = "Invalid amount." }),
-            TransactionOutcome.AccountNotFound => NotFound(new { message = "Your account was not found." }),
-            TransactionOutcome.AccountInactive => StatusCode(403, new { message = "Your account cannot do this right now." }),
-            TransactionOutcome.InsufficientFunds => UnprocessableEntity(new { message = "Insufficient funds." }),
-            _ => StatusCode(500)
-        };
     }
 }

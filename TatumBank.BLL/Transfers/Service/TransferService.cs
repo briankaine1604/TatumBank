@@ -22,7 +22,7 @@ namespace TatumBank.BLL.Transfers.Service
             _unitOfWork = unitOfWork;
         }
 
-        public async Task<TransferResult> TransferAsync(Guid customerId, TransferRequestDto request)
+        public async Task<Result<TransferResponseDto>> TransferAsync(Guid customerId, TransferRequestDto request)
         {
             var receiverAccount = request.ReceiverAccountNumber.Trim();
             var clientReference = string.IsNullOrWhiteSpace(request.ClientReference)
@@ -30,45 +30,45 @@ namespace TatumBank.BLL.Transfers.Service
                 : request.ClientReference.Trim();
 
             if (request.Amount <= 0 || decimal.Round(request.Amount, 2) != request.Amount)
-                return new TransferResult { Outcome = TransferOutcome.InvalidAmount };
+                return TransferErrors.InvalidAmount;
 
             var sender = await _accountRepository.GetByCustomerIdAsync(customerId);
 
             if(sender == null)
             {
-                return new TransferResult { Outcome = TransferOutcome.SenderAccountNotFound };
+                return TransferErrors.SenderAccountNotFound;
             }
 
             if (await _transferRepository.ClientReferenceExistsAsync(sender.Id, clientReference))
             {
-                return new TransferResult { Outcome = TransferOutcome.DuplicateReference };
+                return TransferErrors.DuplicateReference;
             }
 
             var receiver = await _accountRepository.GetByAccountNumberAsync(receiverAccount);
 
             if (receiver == null)
             {
-                return new TransferResult { Outcome = TransferOutcome.ReceiverAccountNotFound };
+                return TransferErrors.ReceiverAccountNotFound;
             }
 
             if (sender.Id == receiver.Id)
             {
-                return new TransferResult { Outcome = TransferOutcome.SameAccount };
+                return TransferErrors.SameAccount;
             }
 
             if (sender.Status != AccountStatus.Active)
             {
-                return new TransferResult { Outcome = TransferOutcome.SenderAccountInactive };
+                return TransferErrors.SenderAccountInactive;
             }
 
             if (receiver.Status == AccountStatus.Closed)
             {
-                return new TransferResult { Outcome = TransferOutcome.ReceiverAccountInactive };
+                return TransferErrors.ReceiverAccountInactive;
             }
 
             if (sender.Balance < request.Amount)
             {
-                return new TransferResult { Outcome = TransferOutcome.InsufficientFunds };
+                return TransferErrors.InsufficientFunds;
             }
 
             var reference = $"TRF-{Guid.NewGuid():N}"[..16].ToUpperInvariant();
@@ -92,7 +92,7 @@ namespace TatumBank.BLL.Transfers.Service
                 if (senderBalance == null)
                 {
                     _unitOfWork.Rollback();
-                    return new TransferResult { Outcome = TransferOutcome.InsufficientFunds };
+                    return TransferErrors.InsufficientFunds;
                 }
 
                 await _transferRepository.AddTransferAsync(transfer);
@@ -102,7 +102,7 @@ namespace TatumBank.BLL.Transfers.Service
                 if (receiverBalance == null)
                 {
                     _unitOfWork.Rollback();
-                    return new TransferResult { Outcome = TransferOutcome.ReceiverAccountInactive };
+                    return TransferErrors.ReceiverAccountInactive;
                 }
 
                 await _transferRepository.AddTransactionAsync(new Transaction
@@ -137,20 +137,16 @@ namespace TatumBank.BLL.Transfers.Service
                 throw;
             }
 
-            return new TransferResult
+            return Result<TransferResponseDto>.Created(new TransferResponseDto
             {
-                Outcome = TransferOutcome.Success,
-                Response = new TransferResponseDto
-                {
-                    Reference = reference,
-                    SenderAccountNumber = sender.AccountNumber,
-                    ReceiverAccountNumber = receiver.AccountNumber,
-                    Amount = transfer.Amount,
-                    Status = transfer.Status,
-                    Description = transfer.Description ?? string.Empty,
-                    CreatedAt = TimeHelper.ToLagos(transfer.CreatedAt)
-                }
-            };
+                Reference = reference,
+                SenderAccountNumber = sender.AccountNumber,
+                ReceiverAccountNumber = receiver.AccountNumber,
+                Amount = transfer.Amount,
+                Status = transfer.Status,
+                Description = transfer.Description ?? string.Empty,
+                CreatedAt = TimeHelper.ToLagos(transfer.CreatedAt)
+            }, "Transfer successful.");
         }
     }
 }
